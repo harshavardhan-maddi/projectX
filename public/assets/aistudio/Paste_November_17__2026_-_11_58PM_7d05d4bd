@@ -1,0 +1,1244 @@
+# SIMPLY CAMPUS
+## Complete Product Development Master Prompt
+### Discover Innovations. Explore Ideas. Connect with Creators.
+
+Act as a senior product architect, UI/UX designer, frontend engineer, backend engineer and database architect.
+
+Your task is to design and develop a complete, production-ready web application called **Simply Campus**.
+
+Do not treat this as a simple college project gallery or a basic CRUD application.
+
+Build it as a centralised campus innovation discovery platform where students from different colleges can publish their innovations, showcase their technical skills, receive appreciation and connect with other innovators.
+
+The platform must provide an excellent experience for visitors, registered students and administrators.
+
+The final product must be visually premium, technically scalable, secure, responsive and fully functional.
+
+---
+
+# 1. PROJECT VISION
+
+Simply Campus is a centralised platform for discovering college innovations.
+
+Today, students develop many interesting projects during:
+- College mini projects.
+- Major projects.
+- Hackathons.
+- Technical exhibitions.
+- Workshops.
+- Research activities.
+- Personal innovation journeys.
+
+However, many of these projects remain limited to college demonstrations, GitHub repositories or individual LinkedIn posts.
+
+Simply Campus solves this problem by providing one centralised platform where anyone can discover these innovations.
+
+The platform connects three important things:
+
+1. Innovations developed by students.
+2. Students and teams behind those innovations.
+3. People interested in exploring and appreciating their work.
+
+### Core tagline
+
+**Discover Innovations. Explore Ideas. Connect with Creators.**
+
+---
+
+# 2. USER ROLES
+
+Create three primary user roles.
+
+## A. Visitor (Without Login)
+
+Anyone must be able to enter the website without creating an account.
+
+Visitors can:
+
+- Explore all published projects.
+- Search projects.
+- Filter projects by category.
+- View project titles.
+- Read short project descriptions.
+- View technology stacks.
+- See publisher names and college names.
+- See publicly visible like/star counts.
+- Explore trending projects.
+- Explore recently published projects.
+- View the most appreciated projects.
+
+However, when visitors click a project to explore its complete information, redirect them to login/signup.
+
+After successful login, redirect them to the exact project they originally selected.
+
+Do not force authentication just to browse the platform.
+
+## B. Registered Student/User
+
+Authenticated users can:
+
+- Explore complete project information.
+- Like or unlike projects.
+- Submit private recommendations.
+- View public student profiles.
+- View team details.
+- Access GitHub repositories.
+- Visit deployed projects.
+- Visit LinkedIn profiles.
+- Visit portfolio websites.
+- Publish new projects.
+- Edit their own projects.
+- Delete their own projects.
+- Save projects for later.
+- Manage their profile.
+- View their dashboard.
+- View received likes.
+- View private recommendations received.
+
+Users must not be able to edit or delete projects belonging to other users.
+
+## C. Administrator
+
+Create a separate administrator dashboard.
+
+Administrators can:
+
+- View all registered users.
+- Manage user accounts.
+- Activate or suspend accounts.
+- View all published projects.
+- Moderate projects.
+- Remove inappropriate projects.
+- Manage project categories.
+- Review reports.
+- View platform analytics.
+- Manage featured projects.
+- View recent activities.
+- View support requests.
+- Monitor system activity logs.
+
+Administrators must not have access to users' existing passwords.
+
+Implement secure email-based password recovery instead of allowing admins to view or manually retrieve passwords.
+
+Protect all admin routes using server-side role-based access control.
+
+---
+
+# 3. AUTHENTICATION SYSTEM
+
+Create a complete authentication system.
+
+### Registration fields
+
+- Full name.
+- College name.
+- Roll number.
+- Department.
+- Email ID.
+- Mobile number.
+- Password.
+- Confirm password.
+
+### Login functionality
+
+- Email and password login.
+- Google login if supported.
+- Logout.
+- Remember session securely.
+- Email verification.
+- Forgot password.
+- Reset password.
+- Protected routes.
+- Session expiration and management.
+
+Prevent duplicate email and roll number registrations.
+
+Implement proper validation and useful error messages.
+
+### Important login navigation
+
+If an unauthenticated visitor clicks a project, save the intended destination and redirect them to authentication.
+
+After login or registration, return them to the intended project page.
+
+---
+
+# 4. LEGO-INSPIRED AUTHENTICATION EXPERIENCE
+
+This is an important part of the Simply Campus identity.
+
+Do not use a boring standard login page.
+
+Create an original LEGO-inspired animated authentication experience that matches the platform's Soil Brown + Sky Blue + Cream colour theme.
+
+## A. Login Page Animation
+
+Create a creative animation where:
+
+- A LEGO-style student character is sitting near a laptop.
+- Small LEGO blocks move and assemble into a laptop or innovation workspace.
+- The character interacts with the laptop.
+- The blocks represent creativity, coding and innovation.
+- The animation should communicate the idea of students building something meaningful.
+
+Use this as the main authentication illustration.
+
+## B. Signup Page Animation
+
+Create a different animation.
+
+- LEGO blocks gradually assemble into a creative workspace.
+- A LEGO-style student character builds something using blocks.
+- The animation should represent starting a new innovation journey.
+- After successful registration, show a subtle block-assembly success animation.
+
+## C. Forgot Password Animation
+
+Create a LEGO-style animation showing a missing or misplaced block being found and returned to its correct position.
+
+This should visually represent account recovery.
+
+## D. Login Success Animation
+
+After successful login, display a subtle animation of assembled blocks coming together.
+
+Do not make the transition unnecessarily long.
+
+## E. Desktop Authentication Layout
+
+Use a premium split-screen layout:
+
+- One side: Large animated LEGO-style illustration.
+- Other side: Clean authentication form.
+
+## F. Mobile Authentication Layout
+
+- Place a compact animation above the form.
+- Keep the form immediately accessible.
+- Avoid taking too much screen space.
+- Maintain proper responsiveness.
+
+## G. Authentication Functional Requirements
+
+- Password visibility toggle.
+- Email validation.
+- Password validation.
+- Confirm password validation.
+- Loading states.
+- Login failure messages.
+- Signup success messages.
+- Forgot password navigation.
+- Create account navigation.
+- Google authentication if configured.
+- Accessible keyboard navigation.
+- Reduced-motion support.
+
+The LEGO animations must be actual animated interface components, not merely static illustrations.
+
+Use original CSS/SVG animations or lightweight assets.
+
+Do not use unrelated stock illustrations or AI assistant icons.
+
+---
+
+# 5. STUDENT PROFILE SYSTEM
+
+Every registered user should have a professional profile.
+
+### Personal Information
+
+- Full name.
+- College name.
+- Roll number.
+- Department.
+- Profile picture.
+- Short bio.
+
+### Professional Information
+
+- Email ID.
+- Mobile number.
+- LinkedIn profile URL.
+- GitHub profile URL.
+- Portfolio URL.
+
+### Privacy Settings
+
+Allow users to control visibility of:
+
+- Email.
+- Mobile number.
+- Roll number.
+
+Do not expose private information without user permission.
+
+Every profile should display:
+
+- Student information.
+- College and department.
+- Published projects.
+- Team participation.
+- Total likes received.
+- Professional profile links.
+
+A student should be able to receive credit for projects where they are listed as a team member.
+
+---
+
+# 6. PROJECT PUBLISHING SYSTEM
+
+Create a professional multi-section project submission form.
+
+### Section 1: Basic Details
+
+- Project title.
+- Short description.
+- Detailed description.
+- Project category.
+
+### Section 2: Technical Details
+
+- Technology stack.
+- Programming languages.
+- Frameworks.
+- Libraries.
+- Tools.
+- Hardware components.
+
+Allow users to add multiple technologies dynamically.
+
+### Section 3: Innovation Details
+
+- Problem statement.
+- Proposed solution.
+- Main features.
+- Real-world use cases.
+- Target audience.
+- Future improvements.
+
+### Section 4: How to Use
+
+- How the project works.
+- Installation instructions.
+- Setup requirements.
+- Step-by-step usage instructions.
+
+### Section 5: Resources
+
+- GitHub repository URL.
+- Live deployed URL.
+- Project documentation.
+- Demonstration video URL.
+- Project screenshots.
+
+Make deployed URL, documentation and video optional.
+
+### Section 6: Team Information
+
+First ask:
+
+Is this an individual project or a team project?
+
+For individual projects:
+- Automatically associate the publisher with the project.
+
+For team projects:
+- Total team member count.
+- Team leader name.
+- Team leader roll number.
+- Team leader department.
+- Team member names.
+- Team member roll numbers.
+- Team member departments.
+- Team member email IDs (optional).
+
+Allow adding and removing team members dynamically.
+
+The publisher should be able to save a draft, preview and publish the project.
+
+### Publishing workflow
+
+1. Enter project details.
+2. Add technical information.
+3. Add team details.
+4. Add resources.
+5. Preview project.
+6. Save draft or publish.
+7. Display confirmation.
+
+Projects should become discoverable after successful publication and any required moderation.
+
+---
+
+# 7. PROJECT CATEGORIES AND FILTERING
+
+Create the following primary categories:
+
+1. Hardware.
+2. Software.
+3. Internet of Things (IoT).
+4. Hardware + Software.
+
+Allow administrators to add more categories in the future.
+
+### Search functionality
+
+Users can search by:
+
+- Project title.
+- Keywords.
+- Technology.
+- Student name.
+- College name.
+
+### Filters
+
+- Project category.
+- College.
+- Department.
+- Technology stack.
+- Individual project.
+- Team project.
+
+Allow multiple filters simultaneously.
+
+Example:
+
+A visitor should be able to select:
+
+IoT + Python + Team Project + a particular college.
+
+### Sorting
+
+- Newest first.
+- Oldest first.
+- Most liked.
+- Most popular.
+
+Include clear-all-filter functionality.
+
+Search and filtering must use actual database data.
+
+---
+
+# 8. PUBLIC INNOVATION DISCOVERY PAGE
+
+This is the most important page of Simply Campus.
+
+Create a premium project discovery interface.
+
+Do not design it like an e-commerce store.
+
+Do not use excessive rounded project cards.
+
+Use a clean editorial-style listing layout with proper typography and spacing.
+
+### Main sections
+
+1. Trending Innovations.
+2. Most Appreciated Projects.
+3. Recently Published.
+4. Explore All Innovations.
+
+### Every project listing must show
+
+- Project title.
+- Short description.
+- Project category.
+- Technology stack.
+- Publisher name.
+- College name.
+- Team or individual indicator.
+- Total likes.
+- Publication date.
+
+The project title and description must receive visual priority.
+
+### Popularity ranking
+
+Projects with the highest actual like counts should receive priority.
+
+Use database-based sorting.
+
+For projects with equal likes, use publication date as the secondary sorting condition.
+
+Do not use fake numbers, fake reviews or dummy trending statistics.
+
+Allow visitors to see public popularity counts without logging in.
+
+---
+
+# 9. PROJECT DETAIL PAGE
+
+Authenticated users can access complete project information.
+
+Organise the page into these sections:
+
+### Project Header
+
+- Project title.
+- Short description.
+- Category.
+- Like count.
+- Publication date.
+
+### Innovation Overview
+
+- Detailed description.
+- Problem statement.
+- Proposed solution.
+- Main features.
+
+### Technical Information
+
+- Technology stack.
+- Programming languages.
+- Frameworks.
+- Hardware components.
+- Software requirements.
+
+### Usage Instructions
+
+- How it works.
+- Installation instructions.
+- Setup requirements.
+- Step-by-step usage.
+
+### Project Resources
+
+- GitHub repository.
+- Live deployment.
+- Documentation.
+- Demo video.
+
+### Development Team
+
+- Team leader.
+- Team members.
+- Their departments.
+- Their profiles, if available.
+
+### Publisher Information
+
+- Name.
+- College.
+- Department.
+- Roll number according to privacy settings.
+- LinkedIn.
+- GitHub.
+- Portfolio.
+- Contact details according to privacy settings.
+
+External links should open safely in a new tab.
+
+---
+
+# 10. LIKES, STARS AND RECOMMENDATIONS
+
+Create two separate interaction systems.
+
+## A. Likes / Stars
+
+- Every authenticated user can like a project.
+- A user can like each project only once.
+- Clicking again should remove the like.
+- Update the count immediately.
+- Prevent duplicate records at database level.
+- Display total likes publicly.
+- Do not allow users to like their own projects.
+
+## B. Recommendations / Remarks
+
+Authenticated users can submit private recommendations to project publishers.
+
+Important privacy requirements:
+
+- Public visitors can see likes.
+- Public visitors cannot see remarks.
+- Other users cannot read private recommendations.
+- Only the project owner and authorised administrators can access recommendations.
+- Project owners should have a private recommendations dashboard.
+- Users can report inappropriate recommendations.
+
+Do not display private remarks on public project pages.
+
+---
+
+# 11. USER DASHBOARD
+
+Create a professional dashboard for registered users.
+
+Sections:
+
+- Overview.
+- My Profile.
+- My Projects.
+- Publish New Project.
+- Draft Projects.
+- Saved Projects.
+- Received Likes.
+- Received Recommendations.
+- Notifications.
+- Settings.
+
+Show:
+
+- Total projects published.
+- Total likes received.
+- Total recommendations received.
+- Most appreciated project.
+
+Allow users to edit and manage their own projects.
+
+---
+
+# 12. NOTIFICATION SYSTEM
+
+Create an in-app notification system.
+
+Notify users when:
+
+- Someone likes their project.
+- Someone submits a recommendation.
+- Their project is reported.
+- Their project is moderated.
+- Their account status changes.
+- An administrator sends an important announcement.
+
+Allow users to mark notifications as read.
+
+Do not expose private recommendation content through public notification APIs.
+
+---
+
+# 13. ADMIN DASHBOARD
+
+Create a separate professional administration panel.
+
+### Overview
+
+Display:
+
+- Total users.
+- Total projects.
+- Total published projects.
+- Total draft projects.
+- Total likes.
+- Total recommendations.
+- Active users.
+- Suspended users.
+
+### User Management
+
+- Search users.
+- Filter by college.
+- Filter by department.
+- View profiles.
+- Activate accounts.
+- Suspend accounts.
+- Delete accounts when required.
+
+### Project Management
+
+- View all projects.
+- Search projects.
+- Filter projects.
+- Edit projects.
+- Remove projects.
+- Review reported projects.
+- Manage featured projects.
+
+### Category Management
+
+- Add categories.
+- Edit categories.
+- Remove categories when safe.
+
+### Support Management
+
+- View password recovery support requests.
+- View reported content.
+- Manage user complaints.
+
+### System Management
+
+- View activity logs.
+- Monitor platform statistics.
+- Manage administrator permissions.
+
+Use pagination and efficient database queries.
+
+---
+
+# 14. MOBILE-FIRST APPLICATION EXPERIENCE
+
+The mobile experience must feel like a real mobile application.
+
+Do not simply shrink the desktop website.
+
+Create a dedicated responsive mobile layout.
+
+### Mobile bottom navigation
+
+Use five navigation items:
+
+1. Home.
+2. Explore.
+3. Publish.
+4. Activity.
+5. Profile.
+
+Requirements:
+
+- Fixed bottom navigation.
+- Clean Lucide line icons.
+- Active navigation indicator.
+- Smooth transitions.
+- Proper safe-area spacing.
+- Publish button with slightly stronger emphasis.
+- No content hidden behind the navigation bar.
+
+### Desktop experience
+
+Use a professional top navigation header.
+
+Adapt the project discovery interface for larger screens.
+
+### PWA Support
+
+Make the platform installable as a Progressive Web App where supported.
+
+Include:
+
+- Web app manifest.
+- App icons.
+- Appropriate theme colours.
+- Install experience.
+- Responsive layouts.
+
+---
+
+# 15. COMPLETE DESIGN SYSTEM
+
+This is a strict visual requirement.
+
+The website must have a distinctive visual identity.
+
+### Colour theme
+
+Use only a carefully balanced Soil Brown + Sky Blue + Cream visual direction.
+
+Suggested palette:
+
+- Deep Soil Brown: #5C4033
+- Warm Earth Brown: #8B6B4F
+- Light Sand: #E9DDC9
+- Soft Cream: #F7F3EB
+- Sky Blue: #87CEEB
+- Deep Sky Blue: #4A9FC4
+- Dark Text: #282522
+- White: #FFFFFF
+
+Soil brown should give the platform a grounded identity.
+
+Sky blue should provide freshness and contrast.
+
+Cream and sand should provide comfortable backgrounds.
+
+Do not overuse any single colour.
+
+### Strictly avoid
+
+- Generic blue SaaS templates.
+- Lavender.
+- Purple.
+- Excessive gradients.
+- Random colourful backgrounds.
+- Emoji-based UI.
+- AI assistant icons.
+- AI-generated decorative symbols.
+- Unnecessary floating icons.
+- Excessive rounded cards.
+- Generic dashboard templates.
+
+### Typography
+
+Use:
+
+- Inter.
+- Manrope.
+- Plus Jakarta Sans.
+
+Maintain proper typography hierarchy.
+
+### Layout style
+
+- Editorial-style layouts.
+- Strong typography.
+- Structured project listings.
+- Minimal borders.
+- Subtle shadows.
+- Consistent spacing.
+- Proper visual hierarchy.
+- Professional navigation.
+- Smooth interactions.
+
+The overall interface must look like an established technology product.
+
+### Logo
+
+Create a simple typographic logo for Simply Campus.
+
+It should be suitable for desktop, mobile and PWA icons.
+
+Do not use emojis or generic AI symbols.
+
+---
+
+# 16. LEGO-STYLE EMPTY STATES AND ERROR ANIMATIONS
+
+Use original LEGO-inspired block illustrations and animations throughout the application.
+
+This should become a recognisable part of the Simply Campus identity.
+
+Create reusable animation components for:
+
+### No Projects
+
+An incomplete LEGO-style construction with the message:
+
+"Your innovation journey starts here."
+
+### No Search Results
+
+A LEGO-style student searching through blocks.
+
+Message:
+
+"No innovations found. Try another search."
+
+### Network Error
+
+A LEGO-style character trying to connect two separated blocks.
+
+Message:
+
+"Connection lost. Please check your internet and try again."
+
+### 404 Page
+
+A broken LEGO pathway or missing block structure.
+
+Message:
+
+"Oops! This innovation path does not exist."
+
+### No Recommendations
+
+A LEGO-style empty workspace.
+
+Message:
+
+"No recommendations yet."
+
+### Empty Notifications
+
+A LEGO-style character waiting for a new block.
+
+Message:
+
+"Nothing new here. Check back later."
+
+### Empty Dashboard
+
+An unfinished LEGO-style workspace.
+
+Message:
+
+"Your workspace is ready. Start building."
+
+### Other states
+
+Create suitable LEGO-style states for:
+
+- Server unavailable.
+- Failed to fetch.
+- Empty projects.
+- No saved projects.
+- No results.
+- Loading failures.
+
+Use CSS, SVG or lightweight original illustrations.
+
+Animations should be smooth and performance-friendly.
+
+Avoid stock illustrations, emojis and AI-generated assistant graphics.
+
+Ensure reduced-motion accessibility.
+
+---
+
+# 17. FOOTER
+
+Create a clean professional footer.
+
+Include:
+
+- Simply Campus logo.
+- Short platform description.
+- Explore Innovations.
+- About Us.
+- Contact.
+- Privacy Policy.
+- Terms and Conditions.
+
+At the bottom, display this exact text:
+
+**Built by Sakith Harvan Technologies**
+
+The words "Sakith Harvan Technologies" must be clickable.
+
+Redirect to:
+
+https://sakith-harvan-technologies.vercel.app
+
+Open the link in a new browser tab.
+
+Do not modify the footer wording.
+
+---
+
+# 18. TECHNOLOGY STACK
+
+Use a modern and maintainable architecture.
+
+### Frontend
+
+- React.js.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- Lucide React.
+- Framer Motion where useful.
+
+### Backend
+
+- Node.js.
+- Express.js.
+
+### Database
+
+- PostgreSQL.
+- Supabase PostgreSQL is acceptable.
+
+### Authentication
+
+- Supabase Auth or another secure authentication provider.
+
+### File Storage
+
+- Supabase Storage.
+
+Use it for:
+
+- Profile pictures.
+- Project screenshots.
+- Project documentation where supported.
+
+### Deployment
+
+- Frontend: Vercel.
+- Backend: Vercel-compatible deployment or a suitable Node.js hosting provider.
+- Database: Supabase PostgreSQL.
+
+Use environment variables.
+
+Never expose secret keys, database credentials or service-role keys in frontend code.
+
+Keep the architecture modular and maintainable.
+
+---
+
+# 19. DATABASE ARCHITECTURE
+
+Create a properly normalised PostgreSQL schema.
+
+Suggested tables:
+
+1. users
+2. user_profiles
+3. projects
+4. project_categories
+5. technologies
+6. project_technologies
+7. project_team_members
+8. project_likes
+9. project_recommendations
+10. saved_projects
+11. notifications
+12. project_reports
+13. admin_users
+14. activity_logs
+
+Add password recovery support records only if a separate support workflow is implemented.
+
+Use:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Timestamps.
+- Appropriate cascading rules.
+
+Ensure that users cannot create duplicate likes for the same project.
+
+Implement proper database permissions and Supabase Row Level Security where applicable.
+
+Do not allow unauthorised users to read private recommendations or private contact information.
+
+---
+
+# 20. SECURITY REQUIREMENTS
+
+Implement:
+
+- Secure authentication.
+- Server-side validation.
+- Client-side validation.
+- SQL injection prevention.
+- XSS protection.
+- Rate limiting.
+- Secure file upload validation.
+- File size restrictions.
+- URL validation.
+- Protected API endpoints.
+- Role-based permissions.
+- Database indexing.
+- Pagination.
+- Proper error handling.
+- Secure password recovery.
+- Secure session management.
+
+Never trust client-side role values.
+
+Verify user identity, permissions and project ownership on the server or through database security policies.
+
+---
+
+# 21. PERFORMANCE REQUIREMENTS
+
+- Optimise images.
+- Lazy-load images.
+- Use pagination.
+- Avoid unnecessary API calls.
+- Use efficient database queries.
+- Add appropriate database indexes.
+- Avoid loading every project at once.
+- Use loading skeletons.
+- Use optimistic updates where appropriate.
+- Keep animations lightweight.
+- Make public project discovery pages fast.
+- Ensure mobile performance is excellent.
+
+---
+
+# 22. IMPORTANT BUSINESS RULES
+
+These rules must be followed throughout development.
+
+1. Anyone can browse public projects without logging in.
+2. Full project details require authentication.
+3. After login, users return to the project they selected.
+4. Users can edit only their own projects.
+5. Users can delete only their own projects.
+6. Public like counts are visible to everyone.
+7. A user can like a project only once.
+8. Users cannot like their own projects.
+9. Recommendations are private.
+10. Contact information follows privacy settings.
+11. Admin routes are protected.
+12. Popularity ranking uses actual database values.
+13. Search and filters must work together.
+14. All forms must save information correctly.
+15. No fake buttons or non-functional sections.
+16. No production hardcoded demo statistics.
+17. All pages must have loading, success, empty and error states.
+18. All external URLs must be validated.
+19. Team members should receive appropriate project credit.
+20. Users must be able to control their profile visibility.
+
+---
+
+# 23. DEVELOPMENT EXECUTION PLAN
+
+Develop the application in the following phases.
+
+### Phase 1: Foundation
+
+- Project setup.
+- Folder structure.
+- Database schema.
+- Authentication.
+- Login and signup pages.
+- LEGO authentication animations.
+
+### Phase 2: User Management
+
+- Student profiles.
+- Profile editing.
+- Privacy settings.
+- Professional links.
+
+### Phase 3: Project Management
+
+- Project publishing.
+- Draft management.
+- Team management.
+- Project editing.
+- Project deletion.
+
+### Phase 4: Discovery
+
+- Public home page.
+- Project listing.
+- Search.
+- Filters.
+- Sorting.
+- Trending projects.
+
+### Phase 5: Interactions
+
+- Project detail page.
+- Likes.
+- Recommendations.
+- Saved projects.
+- Notifications.
+
+### Phase 6: Dashboards
+
+- User dashboard.
+- Admin dashboard.
+- User management.
+- Project moderation.
+- Category management.
+
+### Phase 7: Visual Experience
+
+- Responsive mobile layouts.
+- Bottom navigation.
+- Desktop navigation.
+- LEGO empty states.
+- LEGO error pages.
+- LEGO login/signup animations.
+- Smooth transitions.
+
+### Phase 8: Finalisation
+
+- PWA support.
+- Performance optimisation.
+- Security testing.
+- Functional testing.
+- Deployment preparation.
+
+Do not stop after building the landing page.
+
+Do not build only static screens.
+
+Complete the frontend, backend, database integration and actual business logic.
+
+---
+
+# 24. FINAL QUALITY CHECKLIST
+
+Before declaring the application complete, verify:
+
+**Authentication**
+- [ ] Signup works.
+- [ ] Login works.
+- [ ] Logout works.
+- [ ] Google login works if configured.
+- [ ] Forgot password works.
+- [ ] Reset password works.
+- [ ] LEGO animations work.
+
+**Projects**
+- [ ] Project publishing works.
+- [ ] Project editing works.
+- [ ] Project deletion works.
+- [ ] Drafts work.
+- [ ] Team details save correctly.
+- [ ] GitHub and deployed links work.
+
+**Discovery**
+- [ ] Public browsing works.
+- [ ] Search works.
+- [ ] Filters work.
+- [ ] Sorting works.
+- [ ] Trending projects work.
+- [ ] Project detail authentication works.
+
+**Interactions**
+- [ ] Likes work.
+- [ ] Duplicate likes are prevented.
+- [ ] Private recommendations work.
+- [ ] Saved projects work.
+- [ ] Notifications work.
+
+**Admin**
+- [ ] Admin login works.
+- [ ] User management works.
+- [ ] Project moderation works.
+- [ ] Category management works.
+- [ ] Reports can be reviewed.
+
+**Design**
+- [ ] Soil Brown + Sky Blue theme is consistent.
+- [ ] No lavender or purple.
+- [ ] No emoji-based UI.
+- [ ] LEGO login animation works.
+- [ ] LEGO signup animation works.
+- [ ] LEGO forgot password animation works.
+- [ ] LEGO empty states work.
+- [ ] LEGO error states work.
+- [ ] Mobile bottom navigation works.
+- [ ] Desktop layout works.
+- [ ] PWA installation works where supported.
+
+**Footer**
+- [ ] Exact "Built by Sakith Harvan Technologies" wording.
+- [ ] Correct external URL.
+- [ ] Opens in a new tab.
+
+---
+
+# FINAL PRODUCT EXPECTATION
+
+Deliver a fully functional, secure, responsive and production-ready platform.
+
+The experience should be memorable from the moment a visitor opens the website, to the moment a student publishes an innovation.
+
+The project discovery experience must be simple.
+
+The publishing experience must be smooth.
+
+The authentication experience must be visually memorable.
+
+The mobile experience must feel like a real application.
+
+The administration experience must be powerful and easy to manage.
+
+Do not compromise on functionality, design quality, security or usability.
+
+**PRODUCT NAME:** Simply Campus
+
+**TAGLINE:** Discover Innovations. Explore Ideas. Connect with Creators.
+
+**BRAND COLOURS:** Soil Brown + Sky Blue + Cream.
+
+**SIGNATURE VISUAL IDENTITY:** Original LEGO-inspired animations.
+
+**FOOTER CREDIT:** Built by Sakith Harvan Technologies.
+
+Build this as a real product that can eventually serve students and colleges across India, not as a temporary college mini-project.

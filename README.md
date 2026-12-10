@@ -94,7 +94,7 @@ npm run dev:all             # API on :4000, site on Vite's port
    - or generate `server/db/seed.sql` locally with `npm run db:seed-sql` (needs `ADMIN_PASSWORD` in `.env`), then in phpMyAdmin import `server/db/schema.sql` first and `server/db/seed.sql` second. Delete `seed.sql` afterwards; it contains the admin password hash.
    - Upgrading a database created by an older version of ProjectX: the schema changed (colleges, departments, login IDs). Start from an empty database or run `npm run db:reset`.
 2. **Build**: `npm run build` produces `dist/` (website) and `server-dist/` (API).
-3. **Upload** the project (including `dist/` and `server-dist/`), run `npm install --omit=dev`, set the startup file to `server-dist/server/index.js` (or `npm start`).
+3. **Upload** the project (including `dist/` and `server-dist/`), run `npm install --omit=dev`, set the startup / entry file to `server.js` (it loads `server-dist/server/index.js`; either works), or use `npm start`.
 4. **Environment variables**: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET` (32+ random characters; the server refuses to start without it).
 5. **HTTPS** must be on: the login cookie is `Secure` in production.
 6. Check `https://your-domain/api/health` returns `"database": "connected"`.

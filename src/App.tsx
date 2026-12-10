@@ -1,134 +1,68 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Footer } from './components/Footer';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { Navbar } from './components/Navbar';
-import { OfflineIndicator } from './components/PWAInstallBanner';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AuthPage } from './pages/AuthPage';
-import { DiscoveryPage } from './pages/DiscoveryPage';
+import { ProjectProvider } from './context/ProjectContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { AppLayout } from './components/layout/AppLayout';
+
+// Pages
+import { ExplorePage } from './pages/ExplorePage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
-import { ProjectEditorPage } from './pages/ProjectEditorPage';
-import {
-  AboutPage,
-  ContactPage,
-  LoggedOutPage,
-  NotFoundPage,
-  PrivacyPage,
-  TermsPage,
-} from './pages/StaticInfoPages';
+import { PublishProjectPage } from './pages/PublishProjectPage';
+import { EditProjectPage } from './pages/EditProjectPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { UserDashboardPage } from './pages/UserDashboardPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { InstitutionDashboardPage } from './pages/InstitutionDashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { SignupPage } from './pages/SignupPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { SavedProjectsPage } from './pages/SavedProjectsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { AboutPage } from './pages/AboutPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsPage } from './pages/TermsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
-function getCurrentFullPath(): string {
-  return `${window.location.pathname}${window.location.search}`;
-}
+// Old /explore links (bookmarks, shared URLs) land on the home page, keeping ?sort= / ?q=
+const ExploreRedirect: React.FC = () => {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
+};
 
-const AppShell: React.FC = () => {
-  const [fullPath, setFullPath] = useState<string>(getCurrentFullPath);
-
-  useEffect(() => {
-    const onPopState = () => setFullPath(getCurrentFullPath());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  const navigate = useCallback((nextPath: string) => {
-    if (nextPath !== getCurrentFullPath()) {
-      window.history.pushState({}, '', nextPath);
-      setFullPath(nextPath);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
-
-  const url = new URL(fullPath, 'http://localhost');
-  const pathname = url.pathname;
-  const searchParams = url.searchParams;
-
-  const renderPage = () => {
-    if (pathname === '/') {
-      return <DiscoveryPage onNavigate={navigate} />;
-    }
-    if (pathname === '/explore') {
-      return <DiscoveryPage onNavigate={navigate} focusExplore />;
-    }
-    if (pathname === '/auth') {
-      const modeParam = searchParams.get('mode');
-      const initialMode =
-        modeParam === 'signup' || modeParam === 'forgot' ? modeParam : 'login';
-      const redirectTo = searchParams.get('redirect');
-      return (
-        <AuthPage
-          onNavigate={navigate}
-          initialMode={initialMode}
-          redirectTo={redirectTo}
-        />
-      );
-    }
-    if (pathname.startsWith('/projects/')) {
-      const id = parseInt(pathname.replace('/projects/', ''), 10);
-      if (Number.isFinite(id)) {
-        return <ProjectDetailPage projectId={id} onNavigate={navigate} />;
-      }
-      return <NotFoundPage onNavigate={navigate} />;
-    }
-    if (pathname === '/publish') {
-      const editId = searchParams.get('edit')
-        ? parseInt(searchParams.get('edit')!, 10)
-        : null;
-      return <ProjectEditorPage editProjectId={editId} onNavigate={navigate} />;
-    }
-    if (pathname.startsWith('/profile/')) {
-      const id = parseInt(pathname.replace('/profile/', ''), 10);
-      if (Number.isFinite(id)) {
-        return <StudentProfilePage userId={id} onNavigate={navigate} />;
-      }
-      return <NotFoundPage onNavigate={navigate} />;
-    }
-    if (pathname === '/dashboard') {
-      return (
-        <UserDashboardPage
-          onNavigate={navigate}
-          initialTab={searchParams.get('tab')}
-        />
-      );
-    }
-    if (pathname === '/admin') {
-      return <AdminDashboardPage onNavigate={navigate} />;
-    }
-    if (pathname === '/about') {
-      return <AboutPage onNavigate={navigate} />;
-    }
-    if (pathname === '/contact') {
-      return <ContactPage />;
-    }
-    if (pathname === '/privacy') {
-      return <PrivacyPage />;
-    }
-    if (pathname === '/terms') {
-      return <TermsPage />;
-    }
-    if (pathname === '/logged-out') {
-      return <LoggedOutPage onNavigate={navigate} />;
-    }
-    return <NotFoundPage onNavigate={navigate} />;
-  };
-
+export const App: React.FC = () => {
   return (
-    <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#F7F3EB] text-[#282522]">
-      <Navbar currentPath={fullPath} onNavigate={navigate} />
-      <OfflineIndicator />
-      <main className="flex-1 w-full min-w-0">{renderPage()}</main>
-      <Footer onNavigate={navigate} />
-      <MobileBottomNav currentPath={fullPath} onNavigate={navigate} />
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <ProjectProvider>
+          <NotificationProvider>
+            <AppLayout>
+              <Routes>
+                <Route path="/" element={<ExplorePage />} />
+                <Route path="/explore" element={<ExploreRedirect />} />
+                <Route path="/project/:id" element={<ProjectDetailPage />} />
+                <Route path="/publish" element={<PublishProjectPage />} />
+                <Route path="/edit/:id" element={<EditProjectPage />} />
+                <Route path="/profile/:id" element={<StudentProfilePage />} />
+                <Route path="/dashboard" element={<UserDashboardPage />} />
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/institution" element={<InstitutionDashboardPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/saved" element={<SavedProjectsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </AppLayout>
+          </NotificationProvider>
+        </ProjectProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 };
 
-export default function App() {
-  return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
-  );
-}
+export default App;

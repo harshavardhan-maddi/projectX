@@ -1,0 +1,193 @@
+-- ProjectX — MySQL / MariaDB schema
+-- Works on MySQL 5.7+, MySQL 8, and MariaDB 10.4+ (Hostinger).
+-- Import once in phpMyAdmin (Import tab) or run: npm run db:setup
+--
+-- Times are stored in UTC. Lists (technologies, features, …) are JSON arrays.
+
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+
+-- Colleges and their departments are created by the administrator.
+-- Innovators can only register under a college/department listed here.
+CREATE TABLE IF NOT EXISTS colleges (
+  id          VARCHAR(64)  NOT NULL,
+  name        VARCHAR(255) NOT NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_colleges_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS departments (
+  id          VARCHAR(64)  NOT NULL,
+  college_id  VARCHAR(64)  NOT NULL,
+  name        VARCHAR(150) NOT NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_departments_college_name (college_id, name),
+  CONSTRAINT fk_departments_college FOREIGN KEY (college_id) REFERENCES colleges (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Roles:
+--   admin       platform administrator, signs in with login_id (e.g. SAPX)
+--   college     college login created by the admin, signs in with login_id
+--   department  department login created by the admin, signs in with login_id
+--   student     innovator who registered themselves, signs in with email
+CREATE TABLE IF NOT EXISTS users (
+  id                VARCHAR(64)  NOT NULL,
+  login_id          VARCHAR(64)  NULL,
+  email             VARCHAR(255) NULL,
+  password_hash     VARCHAR(255) NOT NULL,
+  name              VARCHAR(150) NOT NULL,
+  college_id        VARCHAR(64)  NULL,
+  department_id     VARCHAR(64)  NULL,
+  college           VARCHAR(255) NOT NULL DEFAULT '',
+  roll_number       VARCHAR(100) NULL,
+  department        VARCHAR(150) NOT NULL DEFAULT '',
+  mobile            VARCHAR(30)  NULL,
+  bio               TEXT         NULL,
+  avatar_url        TEXT         NULL,
+  role              ENUM('student', 'department', 'college', 'admin') NOT NULL DEFAULT 'student',
+  status            ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
+  linkedin_url      TEXT         NULL,
+  github_url        TEXT         NULL,
+  portfolio_url     TEXT         NULL,
+  show_email        TINYINT(1)   NOT NULL DEFAULT 1,
+  show_mobile       TINYINT(1)   NOT NULL DEFAULT 0,
+  show_roll_number  TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)  NULL ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_login_id (login_id),
+  UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_college_roll (college_id, roll_number),
+  KEY idx_users_department (department_id),
+  CONSTRAINT fk_users_college    FOREIGN KEY (college_id)    REFERENCES colleges (id)    ON DELETE RESTRICT,
+  CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categories (
+  name        VARCHAR(100) NOT NULL,
+  sort_order  INT          NOT NULL DEFAULT 0,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS projects (
+  id                         VARCHAR(64)  NOT NULL,
+  publisher_id               VARCHAR(64)  NOT NULL,
+  title                      VARCHAR(255) NOT NULL,
+  short_description          TEXT         NOT NULL,
+  detailed_description       MEDIUMTEXT   NOT NULL,
+  category                   VARCHAR(100) NOT NULL,
+  technologies               JSON         NOT NULL,
+  programming_languages      JSON         NULL,
+  frameworks                 JSON         NULL,
+  libraries                  JSON         NULL,
+  tools                      JSON         NULL,
+  hardware_components        JSON         NULL,
+  problem_statement          TEXT         NOT NULL,
+  proposed_solution          TEXT         NOT NULL,
+  features                   JSON         NOT NULL,
+  real_world_use_cases       JSON         NOT NULL,
+  target_audience            TEXT         NOT NULL,
+  future_improvements        TEXT         NULL,
+  how_it_works               MEDIUMTEXT   NOT NULL,
+  installation_instructions  MEDIUMTEXT   NULL,
+  setup_requirements         TEXT         NULL,
+  step_by_step_usage         JSON         NULL,
+  github_url                 TEXT         NULL,
+  live_url                   TEXT         NULL,
+  documentation_url          TEXT         NULL,
+  demo_video_url             TEXT         NULL,
+  screenshots                JSON         NOT NULL,
+  is_team_project            TINYINT(1)   NOT NULL DEFAULT 0,
+  team_members               JSON         NULL,
+  status                     ENUM('published', 'draft', 'under_review', 'rejected') NOT NULL DEFAULT 'published',
+  featured                   TINYINT(1)   NOT NULL DEFAULT 0,
+  views_count                INT          NOT NULL DEFAULT 0,
+  created_at                 DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at                 DATETIME(3)  NULL ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_projects_publisher (publisher_id),
+  KEY idx_projects_status_created (status, created_at),
+  CONSTRAINT fk_projects_publisher FOREIGN KEY (publisher_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS likes (
+  id          VARCHAR(64) NOT NULL,
+  project_id  VARCHAR(64) NOT NULL,
+  user_id     VARCHAR(64) NOT NULL,
+  created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_likes_project_user (project_id, user_id),
+  KEY idx_likes_user (user_id),
+  CONSTRAINT fk_likes_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  CONSTRAINT fk_likes_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS saved_projects (
+  id          VARCHAR(64) NOT NULL,
+  user_id     VARCHAR(64) NOT NULL,
+  project_id  VARCHAR(64) NOT NULL,
+  created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_saved_user_project (user_id, project_id),
+  CONSTRAINT fk_saved_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE,
+  CONSTRAINT fk_saved_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Private feedback: visible only to the project owner and admins
+CREATE TABLE IF NOT EXISTS recommendations (
+  id          VARCHAR(64)  NOT NULL,
+  project_id  VARCHAR(64)  NOT NULL,
+  sender_id   VARCHAR(64)  NOT NULL,
+  subject     VARCHAR(255) NOT NULL,
+  content     TEXT         NOT NULL,
+  category    ENUM('Improvement', 'Collaboration', 'Appreciation', 'Bug / Issue', 'Other') NOT NULL DEFAULT 'Other',
+  is_read     TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_recs_project (project_id),
+  CONSTRAINT fk_recs_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  CONSTRAINT fk_recs_sender  FOREIGN KEY (sender_id)  REFERENCES users (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id          VARCHAR(64)  NOT NULL,
+  user_id     VARCHAR(64)  NOT NULL,
+  title       VARCHAR(255) NOT NULL,
+  message     TEXT         NOT NULL,
+  type        ENUM('like', 'recommendation', 'moderation', 'announcement', 'system') NOT NULL DEFAULT 'system',
+  link        VARCHAR(500) NULL,
+  is_read     TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_notifs_user_created (user_id, created_at),
+  CONSTRAINT fk_notifs_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reports (
+  id           VARCHAR(64)  NOT NULL,
+  project_id   VARCHAR(64)  NOT NULL,
+  reporter_id  VARCHAR(64)  NOT NULL,
+  reason       VARCHAR(255) NOT NULL,
+  details      TEXT         NOT NULL,
+  status       ENUM('pending', 'reviewed', 'dismissed', 'resolved') NOT NULL DEFAULT 'pending',
+  created_at   DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_reports_status (status),
+  CONSTRAINT fk_reports_project  FOREIGN KEY (project_id)  REFERENCES projects (id) ON DELETE CASCADE,
+  CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id          VARCHAR(64)  NOT NULL,
+  user_id     VARCHAR(64)  NULL,
+  user_name   VARCHAR(150) NOT NULL,
+  action      VARCHAR(500) NOT NULL,
+  details     TEXT         NULL,
+  ip_address  VARCHAR(64)  NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_logs_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

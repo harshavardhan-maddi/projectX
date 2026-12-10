@@ -1,0 +1,115 @@
+# ProjectX
+
+> **Discover Innovations. Explore Ideas. Connect with Creators.**
+> Built by [Sakith Harvan Technologies](https://sakith-harvan-technologies.vercel.app)
+
+ProjectX is a centralised campus innovation discovery platform where engineering and university students publish their innovations, showcase technical skills, receive appreciation, and connect with other creators across institutions.
+
+---
+
+## 🎨 Visual Identity & Brand System
+
+- **Primary Colors**:
+  - **Deep Soil Brown**: `#5C4033` (Brand Foundation)
+  - **Warm Earth Brown**: `#8B6B4F` (Secondary)
+  - **Light Sand**: `#E9DDC9` (Neutral Border & Subtle Accents)
+  - **Soft Cream**: `#F7F3EB` (Page Background)
+  - **Sky Blue**: `#87CEEB` (Accent & Highlights)
+  - **Deep Sky Blue**: `#4A9FC4` (Active Elements)
+  - **Dark Text**: `#282522` (High-legibility typography)
+- **Signature Style**: Custom SVG & CSS animated LEGO components representing ideas built "block-by-block" from dorm rooms to scalable ventures.
+- **Typography**: Inter / Plus Jakarta Sans.
+
+---
+
+## 🧱 LEGO-Inspired Visual System
+
+1. **Login Animation**: An interactive LEGO student character at a laptop with small LEGO blocks assembling into a modern innovation workspace.
+2. **Signup Animation**: A creative multi-tier innovation tower assembling block by block as the student places the crown brick.
+3. **Forgot Password Animation**: A missing keystone block being located and smoothly returned into the architectural wall.
+4. **Success Animation**: Assembled bricks locking in with celebratory campus confetti.
+5. **Empty States & Error Screens**:
+   - `No Projects`: Incomplete LEGO scaffolding ("Your innovation journey starts here.")
+   - `No Search Results`: Minifigure searching through dispersed blocks with a magnifying glass ("No innovations found. Try another search.")
+   - `Network Error`: Minifigure attempting to connect two separated blocks via wire.
+   - `404 Error`: Broken LEGO pathway with missing bridge piece ("Oops! This innovation path does not exist.")
+   - `No Recommendations`: Clean blueprint drafting board.
+   - `Empty Notifications`: Peaceful minifigure beside campus postbox.
+   - `Empty Dashboard`: Drafting workbench with initial foundation bricks.
+
+---
+
+## 👥 User Roles & Access Control
+
+A fresh deployment contains **no innovations and no users** except the platform administrator.
+
+### 1. Platform Administrator (login ID `SAPX`)
+- Signs in with the login ID `SAPX` and the password set in `ADMIN_PASSWORD` when the database was seeded.
+- **Colleges & Departments** tab: creates each college together with its **college login** (login ID + password), and each department of a college together with its **department login**.
+- Resets any account's password (there is no email-based reset), suspends / reactivates accounts.
+- Moderates innovations (feature, edit, remove), manages categories, handles reports, reads the audit log.
+
+### 2. College login
+- Created by the admin. Signs in with its login ID.
+- Read-only **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.
+
+### 3. Department login
+- Created by the admin under a college. Signs in with its login ID.
+- Read-only **Department Dashboard** (`/institution`): innovators and innovations from that department only.
+
+### 4. Innovator (registered student)
+- Registers at `/signup`, choosing a **college from the admin's list** and then a **department of that college**. Registration is not possible until the admin has added at least one college with a department.
+- Signs in with their email. Publishes innovations, stars, saves, sends private recommendations, reports content.
+
+### Visitor
+- Browses the public catalogue; opening a project requires signing in.
+
+---
+
+## 🛠️ Technology Stack
+
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Framer Motion.
+- **Backend API**: Node.js + Express (`server/`), sessions in an httpOnly cookie, bcrypt password hashes.
+- **Database**: MySQL 8 / MariaDB 10.4+ (`server/db/schema.sql`).
+
+---
+
+## 🚀 Running Locally
+
+Requires Node.js 18.18+ and a MySQL 8 / MariaDB 10.4+ database.
+
+```bash
+npm install
+cp .env.example .env        # fill in DB_*, JWT_SECRET, ADMIN_PASSWORD; set NODE_ENV=development locally
+npm run db:setup            # creates the tables, the SAPX admin and the default categories
+npm run dev:all             # API on :4000, site on Vite's port
+```
+
+`npm run db:reset` **drops every ProjectX table** and starts again from an empty database.
+
+## 🌐 Deploying (Hostinger or any Node host)
+
+1. **Database**: create a MySQL database and user (hPanel → Databases → MySQL Databases).
+   - Either run `npm run db:setup` from a machine that can reach the database,
+   - or generate `server/db/seed.sql` locally with `npm run db:seed-sql` (needs `ADMIN_PASSWORD` in `.env`), then in phpMyAdmin import `server/db/schema.sql` first and `server/db/seed.sql` second. Delete `seed.sql` afterwards; it contains the admin password hash.
+   - Upgrading a database created by an older version of ProjectX: the schema changed (colleges, departments, login IDs). Start from an empty database or run `npm run db:reset`.
+2. **Build**: `npm run build` produces `dist/` (website) and `server-dist/` (API).
+3. **Upload** the project (including `dist/` and `server-dist/`), run `npm install --omit=dev`, set the startup file to `server-dist/server/index.js` (or `npm start`).
+4. **Environment variables**: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET` (32+ random characters; the server refuses to start without it).
+5. **HTTPS** must be on: the login cookie is `Secure` in production.
+6. Check `https://your-domain/api/health` returns `"database": "connected"`.
+7. Sign in as `SAPX`, change the admin password (Overview → Change Password), then add colleges and departments in **Colleges & Departments**.
+
+One Node process serves both the API (`/api/...`) and the website.
+
+### Production safeguards
+- Passwords stored as bcrypt hashes; sessions in an httpOnly, `Secure`, `SameSite=Lax` cookie.
+- Failed sign-ins are rate-limited per IP (10 per 15 minutes); successful ones are not counted, so a shared campus network isn't locked out.
+- Security headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy) on every response.
+- Graceful shutdown on `SIGTERM` so restarts don't cut off requests.
+
+---
+
+## 📜 Footer Credit
+
+**Built by [Sakith Harvan Technologies](https://sakith-harvan-technologies.vercel.app)**

@@ -1,183 +1,163 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { signInWithPopup, signOut } from 'firebase/auth';
-import { auth, googleAuthProvider } from '../lib/firebase';
-import { AuthUser } from '../types';
-import {
-  apiRequest,
-  clearStoredSessionToken,
-  setStoredSessionToken,
-} from '../utils/api';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { User, Role, UserPrivacySettings } from '../types';
+import { api, type SignupData } from '../services/api';
 
-interface AuthContextValue {
-  user: AuthUser | null;
-  unreadNotifications: number;
+export const MIN_PASSWORD = 8;
+
+type Result = { success: boolean; error?: string };
+
+interface AuthContextType {
+  user: User | null;
+  role: Role;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  /** Registered innovator (the only role that publishes, likes, saves and recommends) */
+  isStudent: boolean;
+  /** College or department login */
+  isInstitution: boolean;
+  /** True until the first session check with the server finishes. */
   loading: boolean;
-  intendedRedirect: string | null;
-  setIntendedRedirect: (path: string | null) => void;
-  refreshUser: () => Promise<void>;
-  loginWithEmail: (email: string, password: string, rememberMe: boolean) => Promise<AuthUser>;
-  registerWithEmail: (payload: {
-    fullName: string;
-    collegeName: string;
-    rollNumber: string;
-    department: string;
-    email: string;
-    mobileNumber: string;
-    password: string;
-    confirmPassword: string;
-  }) => Promise<{ user: AuthUser; verificationToken?: string }>;
-  loginWithGoogle: () => Promise<AuthUser>;
+  /** identifier: email (innovators) or login ID (admin / college / department) */
+  login: (identifier: string, pass: string) => Promise<Result>;
+  signup: (userData: SignupData) => Promise<Result>;
   logout: () => Promise<void>;
+  forgotPassword: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
+  updateProfile: (updates: Partial<User>) => Promise<Result>;
+  updatePrivacySettings: (settings: UserPrivacySettings) => Promise<Result>;
+  refreshUser: () => Promise<void>;
+  returnUrl: string | null;
+  setReturnUrl: (url: string | null) => void;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const REDIRECT_KEY = 'sc_intended_redirect';
+const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong. Please try again.');
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
+export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const authEpochRef = useRef(0);
-  const [intendedRedirect, setIntendedRedirectState] = useState<string | null>(() => {
-    try {
-      return sessionStorage.getItem(REDIRECT_KEY);
-    } catch {
-      return null;
-    }
-  });
-
-  const setIntendedRedirect = useCallback((path: string | null) => {
-    setIntendedRedirectState(path);
-    try {
-      if (path) {
-        sessionStorage.setItem(REDIRECT_KEY, path);
-      } else {
-        sessionStorage.removeItem(REDIRECT_KEY);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  const [returnUrl, setReturnUrl] = useState<string | null>(null);
 
   const refreshUser = useCallback(async () => {
-    const epochAtStart = authEpochRef.current;
     try {
-      const data = await apiRequest<{ user: AuthUser | null; unreadNotifications: number }>(
-        '/api/auth/me'
-      );
-      if (authEpochRef.current !== epochAtStart) return;
-      if (!data.user) {
-        clearStoredSessionToken();
-      }
-      setUser(data.user);
-      setUnreadNotifications(data.unreadNotifications || 0);
+      const res = await api.auth.me();
+      setUser(res.user);
     } catch {
-      if (authEpochRef.current !== epochAtStart) return;
       setUser(null);
-      setUnreadNotifications(0);
-    } finally {
-      if (authEpochRef.current === epochAtStart) {
-        setLoading(false);
-      }
     }
   }, []);
 
   useEffect(() => {
-    refreshUser();
+    refreshUser().finally(() => setLoading(false));
   }, [refreshUser]);
 
-  const loginWithEmail = async (email: string, password: string, rememberMe: boolean) => {
-    const res = await apiRequest<{ user: AuthUser; sessionToken?: string }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, rememberMe }),
-    });
-    authEpochRef.current += 1;
-    if (res.sessionToken) {
-      setStoredSessionToken(res.sessionToken, rememberMe);
+  const login = async (identifier: string, pass: string): Promise<Result> => {
+    if (!identifier.trim() || !pass) {
+      return { success: false, error: 'Please enter your email or login ID and your password' };
     }
-    setUser(res.user);
-    setLoading(false);
-    await refreshUser();
-    return res.user;
+    try {
+      const res = await api.auth.login(identifier.trim(), pass);
+      setUser(res.user);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: errorText(err) };
+    }
   };
 
-  const registerWithEmail = async (payload: {
-    fullName: string;
-    collegeName: string;
-    rollNumber: string;
-    department: string;
-    email: string;
-    mobileNumber: string;
-    password: string;
-    confirmPassword: string;
-  }) => {
-    const res = await apiRequest<{
-      user: AuthUser;
-      sessionToken?: string;
-      verificationToken?: string;
-    }>('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    authEpochRef.current += 1;
-    if (res.sessionToken) {
-      setStoredSessionToken(res.sessionToken, true);
+  const signup: AuthContextType['signup'] = async (userData) => {
+    if (
+      !userData.name ||
+      !userData.email ||
+      !userData.collegeId ||
+      !userData.rollNumber ||
+      !userData.departmentId ||
+      !userData.password
+    ) {
+      return { success: false, error: 'Please fill in all required fields' };
     }
-    setUser(res.user);
-    setLoading(false);
-    await refreshUser();
-    return res;
-  };
-
-  const loginWithGoogle = async () => {
-    const result = await signInWithPopup(auth, googleAuthProvider);
-    const idToken = await result.user.getIdToken();
-    const res = await apiRequest<{ user: AuthUser; sessionToken?: string }>('/api/auth/google', {
-      method: 'POST',
-      body: JSON.stringify({ idToken }),
-    });
-    authEpochRef.current += 1;
-    if (res.sessionToken) {
-      setStoredSessionToken(res.sessionToken, true);
+    if (userData.password.length < MIN_PASSWORD) {
+      return { success: false, error: `Password must be at least ${MIN_PASSWORD} characters` };
     }
-    setUser(res.user);
-    setLoading(false);
-    await refreshUser();
-    return res.user;
+    try {
+      const res = await api.auth.signup(userData);
+      setUser(res.user);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: errorText(err) };
+    }
   };
 
   const logout = async () => {
-    authEpochRef.current += 1;
     try {
-      await apiRequest('/api/auth/logout', { method: 'POST' });
-    } catch {
-      // ignore network failure on logout
+      await api.auth.logout();
+    } finally {
+      setUser(null);
     }
-    clearStoredSessionToken();
-    try {
-      await signOut(auth);
-    } catch {
-      // ignore if not firebase-signed-in
-    }
-    setUser(null);
-    setUnreadNotifications(0);
-    setLoading(false);
   };
+
+  const forgotPassword = async (email: string) => {
+    if (!email) return { success: false, error: 'Please enter your registered email ID' };
+    try {
+      const res = await api.auth.forgotPassword(email.trim());
+      return { success: true, message: res.message };
+    } catch (err) {
+      return { success: false, error: errorText(err) };
+    }
+  };
+
+  const updateProfile = async (updates: Partial<User>): Promise<Result> => {
+    try {
+      const res = await api.auth.updateProfile(updates);
+      setUser(res.user);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: errorText(err) };
+    }
+  };
+
+  const updatePrivacySettings = async (settings: UserPrivacySettings): Promise<Result> => {
+    try {
+      const res = await api.auth.updatePrivacy(settings);
+      setUser(res.user);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: errorText(err) };
+    }
+  };
+
+  const role: Role = user ? user.role : 'visitor';
+
+  if (loading) {
+    // Brief splash while the session is checked, so pages never render as
+    // signed-out and then flip.
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-cream-100" aria-busy="true">
+        <div className="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white font-display font-bold text-sm animate-pulse">
+          PX
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        unreadNotifications,
+        role,
+        isAuthenticated: Boolean(user),
+        isAdmin: role === 'admin',
+        isStudent: role === 'student',
+        isInstitution: role === 'college' || role === 'department',
         loading,
-        intendedRedirect,
-        setIntendedRedirect,
-        refreshUser,
-        loginWithEmail,
-        registerWithEmail,
-        loginWithGoogle,
+        login,
+        signup,
         logout,
+        forgotPassword,
+        updateProfile,
+        updatePrivacySettings,
+        refreshUser,
+        returnUrl,
+        setReturnUrl,
       }}
     >
       {children}
@@ -185,8 +165,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
-  return ctx;
-}
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};

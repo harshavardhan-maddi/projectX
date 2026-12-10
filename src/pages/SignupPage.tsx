@@ -1,0 +1,215 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff, Mail, User, Phone, GraduationCap, Building2, Hash, Lock } from 'lucide-react';
+import { useAuth, MIN_PASSWORD } from '../context/AuthContext';
+import { api } from '../services/api';
+import type { College } from '../types';
+import { LegoSuccessAnimation } from '../components/lego/LegoSuccessAnimation';
+import { AuthShell, AuthField, AuthSelect, AuthSubmit, AuthError, withRedirect } from '../components/auth/AuthShell';
+
+const iconCls = 'w-[18px] h-[18px]';
+
+export const SignupPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const redirectUrl = searchParams.get('redirect') || '/';
+  const { signup, returnUrl, setReturnUrl } = useAuth();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState('');
+  const [colleges, setColleges] = useState<College[] | null>(null);
+  const [collegeId, setCollegeId] = useState('');
+  const [rollNumber, setRollNumber] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  // Only colleges and departments created by the administrator can be chosen
+  useEffect(() => {
+    api.colleges
+      .list()
+      .then(setColleges)
+      .catch(() => {
+        setColleges([]);
+        setError('Could not load the list of colleges. Please refresh the page.');
+      });
+  }, []);
+
+  const departments = colleges?.find((c) => c.id === collegeId)?.departments ?? [];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter.');
+      return;
+    }
+    if (password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters long.`);
+      return;
+    }
+
+    setLoading(true);
+    const result = await signup({
+      name,
+      collegeId,
+      rollNumber,
+      departmentId,
+      email,
+      mobile: mobile || undefined,
+      password,
+    });
+    setLoading(false);
+
+    if (result.success) setSuccess(true);
+    else setError(result.error || 'Failed to create student account.');
+  };
+
+  const handleSuccessFinished = () => {
+    const destination = returnUrl || redirectUrl || '/';
+    setReturnUrl(null);
+    navigate(destination);
+  };
+
+  const eyeToggle = (
+    <button
+      type="button"
+      onClick={() => setShowPassword((s) => !s)}
+      className="hover:text-soil-800"
+      aria-label={showPassword ? 'Hide password' : 'Show password'}
+    >
+      {showPassword ? <Eye className={iconCls} /> : <EyeOff className={iconCls} />}
+    </button>
+  );
+
+  return (
+    <AuthShell mode="signup" redirectUrl={redirectUrl} hideBrand={success}>
+      {success ? (
+        <LegoSuccessAnimation message="Account Created Successfully!" onComplete={handleSuccessFinished} />
+      ) : (
+        <>
+          <AuthError message={error} />
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <AuthField
+              label="Full Name"
+              required
+              autoComplete="name"
+              placeholder="Full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              icon={<User className={iconCls} />}
+            />
+
+            {colleges && colleges.length === 0 && !error && (
+              <div className="p-3 rounded-lg bg-amber-50/90 border border-amber-200 text-amber-800 text-xs font-medium leading-relaxed">
+                Registration opens once the administrator adds colleges and departments. Please check back soon.
+              </div>
+            )}
+
+            <AuthSelect
+              label="College / University"
+              required
+              value={collegeId}
+              onChange={(e) => {
+                setCollegeId(e.target.value);
+                setDepartmentId('');
+              }}
+              icon={<Building2 className={iconCls} />}
+              placeholder={colleges === null ? 'Loading colleges…' : 'Select your college'}
+              options={(colleges ?? []).map((c) => ({ value: c.id, label: c.name }))}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <AuthSelect
+                label="Department"
+                required
+                disabled={!collegeId}
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+                icon={<GraduationCap className={iconCls} />}
+                placeholder={
+                  !collegeId ? 'Select a college first' : departments.length ? 'Select department' : 'No departments yet'
+                }
+                options={departments.map((d) => ({ value: d.id, label: d.name }))}
+              />
+              <AuthField
+                label="Roll Number"
+                required
+                placeholder="Roll number"
+                value={rollNumber}
+                onChange={(e) => setRollNumber(e.target.value)}
+                icon={<Hash className={iconCls} />}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <AuthField
+                label="Email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                icon={<Mail className={iconCls} />}
+              />
+              <AuthField
+                label="Mobile (optional)"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+91 98765 43210"
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+                icon={<Phone className={iconCls} />}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <AuthField
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                action={eyeToggle}
+              />
+              <AuthField
+                label="Confirm Password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                placeholder="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                icon={<Lock className={iconCls} />}
+              />
+            </div>
+
+            <div className="pt-2">
+              <AuthSubmit loading={loading} loadingText="Creating your account...">
+                Let&rsquo;s Build
+              </AuthSubmit>
+            </div>
+          </form>
+
+          <p className="mt-5 text-center text-[15px] text-soil-800">
+            Already have an account?{' '}
+            <Link to={withRedirect('/login', redirectUrl)} className="font-bold text-soil-950 hover:text-sky-700">
+              Sign In
+            </Link>
+          </p>
+        </>
+      )}
+    </AuthShell>
+  );
+};

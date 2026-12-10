@@ -1,0 +1,146 @@
+import type {
+  User,
+  Project,
+  ProjectCategory,
+  Recommendation,
+  Notification,
+  ProjectReport,
+  ActivityLog,
+  UserPrivacySettings,
+  College,
+} from '../types';
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${url}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your internet connection and try again.', 0);
+  }
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+  return data as T;
+}
+
+const get = <T>(url: string) => request<T>('GET', url);
+const post = <T>(url: string, body: unknown = {}) => request<T>('POST', url, body);
+const put = <T>(url: string, body: unknown) => request<T>('PUT', url, body);
+const patch = <T>(url: string, body: unknown = {}) => request<T>('PATCH', url, body);
+const del = <T>(url: string) => request<T>('DELETE', url);
+
+export type NewProject = Omit<
+  Project,
+  'id' | 'likesCount' | 'createdAt' | 'publisherId' | 'publisherName' | 'publisherCollege' | 'publisherDepartment'
+>;
+
+export interface SignupData {
+  name: string;
+  email: string;
+  collegeId: string;
+  departmentId: string;
+  rollNumber: string;
+  mobile?: string;
+  password: string;
+}
+
+export interface InstitutionOverview {
+  college: { id: string; name: string } | null;
+  department: { id: string; name: string } | null;
+  innovators: User[];
+  projects: Project[];
+}
+
+type Credentials = { name: string; loginId: string; password: string };
+
+export const api = {
+  colleges: {
+    /** Colleges and departments created by the admin (for the signup form) */
+    list: () => get<College[]>('/colleges'),
+  },
+
+  institution: {
+    overview: () => get<InstitutionOverview>('/institution/overview'),
+  },
+
+  auth: {
+    me: () => get<{ user: User | null }>('/auth/me'),
+    /** identifier: an innovator's email, or the login ID of an admin / college / department account */
+    login: (identifier: string, password: string) => post<{ user: User }>('/auth/login', { identifier, password }),
+    signup: (data: SignupData) => post<{ user: User }>('/auth/signup', data),
+    logout: () => post<{ ok: true }>('/auth/logout'),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      put<{ ok: true }>('/auth/me/password', { currentPassword, newPassword }),
+    forgotPassword: (email: string) => post<{ message: string }>('/auth/forgot-password', { email }),
+    updateProfile: (updates: Partial<User>) => patch<{ user: User }>('/auth/me', updates),
+    updatePrivacy: (settings: UserPrivacySettings) => put<{ user: User }>('/auth/me/privacy', settings),
+  },
+
+  projects: {
+    list: () => get<Project[]>('/projects'),
+    create: (project: NewProject) => post<Project>('/projects', project),
+    update: (id: string, project: Partial<Project>) => put<Project>(`/projects/${encodeURIComponent(id)}`, project),
+    remove: (id: string) => del<{ ok: true }>(`/projects/${encodeURIComponent(id)}`),
+    view: (id: string) => post<{ ok: true }>(`/projects/${encodeURIComponent(id)}/view`),
+    like: (id: string) => post<{ liked: boolean; totalLikes: number }>(`/projects/${encodeURIComponent(id)}/like`),
+    save: (id: string) => post<{ saved: boolean }>(`/projects/${encodeURIComponent(id)}/save`),
+    recommend: (id: string, rec: { subject: string; content: string; category: Recommendation['category'] }) =>
+      post<Recommendation>(`/projects/${encodeURIComponent(id)}/recommendations`, rec),
+    report: (id: string, report: { reason: string; details: string }) =>
+      post<ProjectReport>(`/projects/${encodeURIComponent(id)}/reports`, report),
+  },
+
+  me: {
+    likes: () => get<string[]>('/me/likes'),
+    saved: () => get<string[]>('/me/saved'),
+    recommendations: () => get<Recommendation[]>('/me/recommendations'),
+    markRecommendationRead: (id: string) => patch<{ ok: true }>(`/recommendations/${encodeURIComponent(id)}/read`),
+  },
+
+  notifications: {
+    list: () => get<Notification[]>('/notifications'),
+    markRead: (id: string) => patch<{ ok: true }>(`/notifications/${encodeURIComponent(id)}/read`),
+    markAllRead: () => post<{ ok: true }>('/notifications/read-all'),
+  },
+
+  users: {
+    get: (id: string) => get<User>(`/users/${encodeURIComponent(id)}`),
+  },
+
+  categories: {
+    list: () => get<ProjectCategory[]>('/categories'),
+    add: (name: string) => post<{ ok: true }>('/categories', { name }),
+    remove: (name: string) => del<{ ok: true }>(`/categories/${encodeURIComponent(name)}`),
+  },
+
+  admin: {
+    users: () => get<User[]>('/admin/users'),
+    setUserStatus: (id: string, status: 'active' | 'suspended') =>
+      patch<{ ok: true }>(`/admin/users/${encodeURIComponent(id)}/status`, { status }),
+    updateProject: (id: string, changes: { featured?: boolean; status?: Project['status'] }) =>
+      patch<Project>(`/admin/projects/${encodeURIComponent(id)}`, changes),
+    reports: () => get<ProjectReport[]>('/admin/reports'),
+    setReportStatus: (id: string, status: ProjectReport['status']) =>
+      patch<{ ok: true }>(`/admin/reports/${encodeURIComponent(id)}`, { status }),
+    logs: () => get<ActivityLog[]>('/admin/logs'),
+    stats: () => get<{ totalRecommendations: number }>('/admin/stats'),
+    resetPassword: (id: string, password: string) =>
+      put<{ ok: true }>(`/admin/users/${encodeURIComponent(id)}/password`, { password }),
+    colleges: () => get<College[]>('/admin/colleges'),
+    addCollege: (data: Credentials) => post<College[]>('/admin/colleges', data),
+    removeCollege: (id: string) => del<College[]>(`/admin/colleges/${encodeURIComponent(id)}`),
+    addDepartment: (collegeId: string, data: Credentials) =>
+      post<College[]>(`/admin/colleges/${encodeURIComponent(collegeId)}/departments`, data),
+    removeDepartment: (id: string) => del<College[]>(`/admin/departments/${encodeURIComponent(id)}`),
+  },
+};

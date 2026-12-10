@@ -1,0 +1,196 @@
+export type Role = 'visitor' | 'student' | 'department' | 'college' | 'admin';
+
+/** Roles that sign in with an admin-issued login ID rather than an email. */
+export type StaffRole = 'admin' | 'college' | 'department';
+
+export interface Department {
+  id: string;
+  collegeId: string;
+  name: string;
+  /** Login ID of the department account (admin view only) */
+  loginId?: string;
+  accountId?: string;
+  accountStatus?: 'active' | 'suspended';
+  innovatorCount?: number;
+}
+
+export interface College {
+  id: string;
+  name: string;
+  departments: Department[];
+  /** Login ID of the college account (admin view only) */
+  loginId?: string;
+  accountId?: string;
+  accountStatus?: 'active' | 'suspended';
+  innovatorCount?: number;
+}
+
+export type ProjectCategory = 'Hardware' | 'Software' | 'Internet of Things (IoT)' | 'Hardware + Software' | string;
+
+export interface UserPrivacySettings {
+  showEmail: boolean;
+  showMobile: boolean;
+  showRollNumber: boolean;
+}
+
+export interface User {
+  id: string;
+  /** Admin, college and department accounts sign in with this ID */
+  loginId?: string;
+  name: string;
+  /** Empty for admin / college / department accounts */
+  email: string;
+  collegeId?: string;
+  departmentId?: string;
+  college: string;
+  rollNumber: string;
+  department: string;
+  mobile?: string;
+  bio?: string;
+  avatarUrl?: string;
+  role: Role;
+  status: 'active' | 'suspended';
+  linkedinUrl?: string;
+  githubUrl?: string;
+  portfolioUrl?: string;
+  privacySettings: UserPrivacySettings;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface TeamMember {
+  id?: string;
+  name: string;
+  rollNumber: string;
+  department: string;
+  email?: string;
+  isLeader?: boolean;
+  userId?: string; // If registered on platform
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  shortDescription: string;
+  detailedDescription: string;
+  category: ProjectCategory;
+  technologies: string[];
+  programmingLanguages?: string[];
+  frameworks?: string[];
+  libraries?: string[];
+  tools?: string[];
+  hardwareComponents?: string[];
+  
+  // Innovation details
+  problemStatement: string;
+  proposedSolution: string;
+  features: string[];
+  realWorldUseCases: string[];
+  targetAudience: string;
+  futureImprovements?: string;
+
+  // Usage instructions
+  howItWorks: string;
+  installationInstructions?: string;
+  setupRequirements?: string;
+  stepByStepUsage?: string[];
+
+  // Resources
+  githubUrl?: string;
+  liveUrl?: string;
+  documentationUrl?: string;
+  demoVideoUrl?: string;
+  screenshots: string[];
+
+  // Team
+  isTeamProject: boolean;
+  publisherId: string;
+  publisherName: string;
+  publisherCollege: string;
+  publisherDepartment: string;
+  publisherAvatar?: string;
+  teamMembers?: TeamMember[];
+
+  // Stats & Status
+  status: 'published' | 'draft' | 'under_review' | 'rejected';
+  featured?: boolean;
+  likesCount: number;
+  recommendationsCount?: number; // Only visible to owner / admin
+  viewsCount?: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface Like {
+  id: string;
+  projectId: string;
+  userId: string;
+  createdAt: string;
+}
+
+export interface Recommendation {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  projectOwnerId: string;
+  senderId: string;
+  senderName: string;
+  senderCollege: string;
+  senderDepartment: string;
+  senderAvatar?: string;
+  subject: string;
+  content: string;
+  category: 'Improvement' | 'Collaboration' | 'Appreciation' | 'Bug / Issue' | 'Other';
+  read: boolean;
+  createdAt: string;
+}
+
+export interface SavedProject {
+  id: string;
+  userId: string;
+  projectId: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  type: 'like' | 'recommendation' | 'moderation' | 'announcement' | 'system';
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface ProjectReport {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  reporterId: string;
+  reporterName: string;
+  reason: string;
+  details: string;
+  status: 'pending' | 'reviewed' | 'dismissed' | 'resolved';
+  createdAt: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  userId: string;
+  userName: string;
+  action: string;
+  details: string;
+  timestamp: string;
+  ipAddress?: string;
+}
+
+export interface FilterOptions {
+  searchQuery: string;
+  category: string;
+  college: string;
+  department: string;
+  technology: string;
+  projectType: 'all' | 'individual' | 'team';
+  sortBy: 'newest' | 'oldest' | 'most_liked' | 'most_popular';
+}

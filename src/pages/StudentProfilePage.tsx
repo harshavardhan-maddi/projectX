@@ -1,309 +1,318 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, Star } from 'lucide-react';
-import { LegoEngineerLoader } from '../components/lego/LegoEngineerLoader';
-import { LegoStateIllustration } from '../components/lego/LegoStateIllustration';
+import { useParams, Link } from 'react-router-dom';
+import { 
+  Mail, 
+  Phone, 
+  Hash, 
+  Linkedin, 
+  Github, 
+  Globe, 
+  Heart, 
+  Layers, 
+  Users, 
+  Building2, 
+  GraduationCap, 
+  ShieldAlert,
+  ArrowLeft
+} from 'lucide-react';
+import { api } from '../services/api';
+import { User } from '../types';
+import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest, formatShortDate } from '../utils/api';
+import { ProjectCard } from '../components/project/ProjectCard';
+import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 
-interface StudentProfileView {
-  id: number;
-  fullName: string;
-  collegeName: string;
-  department: string;
-  avatarUrl: string;
-  bio: string;
-  linkedinUrl: string;
-  githubUrl: string;
-  portfolioUrl: string;
-  email: string | null;
-  mobileNumber: string | null;
-  rollNumber: string | null;
-  totalLikesReceived: number;
-  publishedProjects: Array<{
-    id: number;
-    title: string;
-    shortDescription: string;
-    projectType: string;
-    likesCount: number;
-    publishedAt: string | null;
-    categoryName: string;
-  }>;
-  teamParticipations: Array<{
-    id: number;
-    title: string;
-    shortDescription: string;
-    likesCount: number;
-    publishedAt: string | null;
-    categoryName: string;
-    memberRole: string;
-  }>;
-}
+export const StudentProfilePage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { user: currentUser } = useAuth();
+  const { projects } = useProjects();
 
-interface StudentProfilePageProps {
-  userId: number;
-  onNavigate: (path: string) => void;
-}
-
-export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
-  userId,
-  onNavigate,
-}) => {
-  const { user, setIntendedRedirect } = useAuth();
-  const [profile, setProfile] = useState<StudentProfileView | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [profileUser, setProfileUser] = useState<User | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const res = await apiRequest<{ profile: StudentProfileView }>(
-          `/api/users/${userId}/profile`
-        );
-        if (active) setProfile(res.profile);
-      } catch (err: any) {
-        if (active) setError(err?.message || 'Student profile not found.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
+    if (!id) return;
+    let cancelled = false;
+    setLoadingProfile(true);
+    api.users
+      .get(id)
+      .then((u) => !cancelled && setProfileUser(u))
+      .catch(() => !cancelled && setProfileUser(null))
+      .finally(() => !cancelled && setLoadingProfile(false));
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [userId]);
+  }, [id]);
 
-  const openProject = (projId: number) => {
-    const dest = `/projects/${projId}`;
-    if (!user) {
-      setIntendedRedirect(dest);
-      onNavigate(`/auth?redirect=${encodeURIComponent(dest)}`);
-      return;
-    }
-    onNavigate(dest);
-  };
-
-  if (loading) {
+  if (loadingProfile) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-        <LegoEngineerLoader
-          message="Loading creator profile..."
-          submessage="Gathering published innovations and team contributions."
+      <div className="max-w-4xl mx-auto px-4 py-24 flex justify-center" aria-busy="true">
+        <div className="w-8 h-8 rounded-full border-2 border-soil-200 border-t-sky-600 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!profileUser) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16">
+        <LegoEmptyState
+          type="404"
+          title="Profile not found"
+          description="This profile doesn’t exist or has been removed."
+          actionLabel="Go to projects"
+          actionLink="/"
         />
       </div>
     );
   }
 
-  if (error || !profile) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <LegoStateIllustration
-          kind="not-found"
-          title="Student profile unavailable"
-          action={
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="px-4 py-2 rounded-lg bg-[#5C4033] text-[#F7F3EB] text-sm font-semibold"
-            >
-              Return Home
-            </button>
-          }
-        />
-      </div>
-    );
-  }
+  const isSelf = currentUser?.id === profileUser.id;
+
+  // Published projects authored by this user
+  const authoredProjects = projects.filter(
+    p => p.publisherId === profileUser.id && (p.status === 'published' || isSelf)
+  );
+
+  // Team projects where this user was a participating team member (giving them credit!)
+  const teamParticipations = projects.filter(
+    p => p.isTeamProject && 
+         p.publisherId !== profileUser.id && 
+         p.teamMembers?.some(m => m.name.toLowerCase() === profileUser.name.toLowerCase() || m.userId === profileUser.id)
+  );
+
+  // Total likes received across all their authored innovations
+  const totalLikesReceived = authoredProjects.reduce((acc, p) => acc + p.likesCount, 0);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-      <button
-        type="button"
-        onClick={() => onNavigate('/')}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#8B6B4F] hover:text-[#5C4033]"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Innovations</span>
-      </button>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+      
+      {/* Back button */}
+      <div className="mb-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-soil-600 hover:text-soil-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Innovations</span>
+        </Link>
+      </div>
 
-      {/* Profile Header */}
-      <section className="bg-[#FFFFFF] border border-[#E9DDC9] rounded-xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4 min-w-0 flex-1">
-          {profile.avatarUrl ? (
-            <img
-              src={profile.avatarUrl}
-              alt={profile.fullName}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border border-[#E9DDC9] shrink-0"
-            />
-          ) : (
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#5C4033] text-[#F7F3EB] flex items-center justify-center font-display text-2xl font-bold shrink-0">
-              {profile.fullName.charAt(0).toUpperCase()}
+      {/* Main Profile Header Card */}
+      <div className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 shadow-subtle mb-8 relative">
+        <div className="flex flex-col md:flex-row gap-6 md:items-center justify-between">
+          
+          {/* Avatar & Core Bio */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-soil-200 border-2 border-soil-300 shadow-sm shrink-0">
+              <img
+                src={profileUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400'}
+                alt={profileUser.name}
+                className="w-full h-full object-cover"
+              />
             </div>
-          )}
 
-          <div className="space-y-1.5 min-w-0 flex-1">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#5C4033] break-words">
-              {profile.fullName}
-            </h1>
-            <p className="text-sm text-[#8B6B4F] break-words">
-              {[profile.collegeName, profile.department].filter(Boolean).join(' · ') ||
-                'Registered Campus Innovator'}
-            </p>
-            {profile.bio && (
-              <p className="text-sm text-[#282522]/85 max-w-xl leading-relaxed pt-1 break-words">
-                {profile.bio}
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-soil-950 font-display">
+                  {profileUser.name}
+                </h1>
+                {profileUser.role === 'admin' ? (
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-700 text-sky-200">
+                    Administrator
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-soil-100 text-soil-800">
+                    Student Creator
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs sm:text-sm text-soil-700 font-medium flex items-center gap-1.5 mb-1">
+                <Building2 className="w-3.5 h-3.5 text-soil-500" />
+                <span>{profileUser.college}</span>
               </p>
-            )}
-            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-semibold">
-              {profile.linkedinUrl && (
-                <a
-                  href={profile.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#4A9FC4] hover:underline"
-                >
-                  <span>LinkedIn</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-              {profile.githubUrl && (
-                <a
-                  href={profile.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#5C4033] hover:underline"
-                >
-                  <span>GitHub</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-              {profile.portfolioUrl && (
-                <a
-                  href={profile.portfolioUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#5C4033] hover:underline"
-                >
-                  <span>Portfolio</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+
+              <p className="text-xs text-soil-500 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-soil-400" />
+                <span>{profileUser.department}</span>
+              </p>
+
+              {profileUser.bio && (
+                <p className="text-xs sm:text-sm text-soil-600 mt-3 max-w-xl leading-relaxed">
+                  {profileUser.bio}
+                </p>
               )}
             </div>
+          </div>
+
+          {/* Quick Stats Banner */}
+          <div className="flex items-center gap-4 border-t md:border-t-0 md:border-l border-soil-100 pt-4 md:pt-0 md:pl-6 shrink-0">
+            <div className="text-center">
+              <span className="text-2xl font-bold text-soil-950 font-display block leading-none">
+                {authoredProjects.length}
+              </span>
+              <span className="text-[11px] font-medium text-soil-500 mt-1 block">
+                Published
+              </span>
+            </div>
+
+            <div className="h-8 w-px bg-soil-200"></div>
+
+            <div className="text-center">
+              <span className="text-2xl font-bold text-red-600 font-display block leading-none">
+                {totalLikesReceived}
+              </span>
+              <span className="text-[11px] font-medium text-soil-500 mt-1 block">
+                Stars Received
+              </span>
+            </div>
+
+            <div className="h-8 w-px bg-soil-200"></div>
+
+            <div className="text-center">
+              <span className="text-2xl font-bold text-sky-700 font-display block leading-none">
+                {teamParticipations.length}
+              </span>
+              <span className="text-[11px] font-medium text-soil-500 mt-1 block">
+                Team Collabs
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Contact & Professional Links (Honoring User Privacy Settings!) */}
+        <div className="mt-6 pt-5 border-t border-soil-100 flex flex-wrap items-center justify-between gap-4 text-xs">
+          
+          {/* Privacy Controlled Contact Info */}
+          <div className="flex flex-wrap items-center gap-4 text-soil-700">
+            {/* Roll Number - shown only if allowed or self */}
+            {(profileUser.privacySettings.showRollNumber || isSelf) && (
+              <span className="flex items-center gap-1 font-mono text-[11px] bg-soil-50 border border-soil-200 px-2 py-1 rounded">
+                <Hash className="w-3 h-3 text-soil-500" />
+                <span>{profileUser.rollNumber}</span>
+              </span>
+            )}
+
+            {/* Email - shown only if allowed or self */}
+            {(profileUser.privacySettings.showEmail || isSelf) && (
+              <a
+                href={`mailto:${profileUser.email}`}
+                className="flex items-center gap-1 hover:text-sky-700 transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-soil-500" />
+                <span>{profileUser.email}</span>
+              </a>
+            )}
+
+            {/* Mobile - shown only if allowed or self */}
+            {(profileUser.privacySettings.showMobile || isSelf) && profileUser.mobile && (
+              <span className="flex items-center gap-1 text-soil-600">
+                <Phone className="w-3.5 h-3.5 text-soil-500" />
+                <span>{profileUser.mobile}</span>
+              </span>
+            )}
+          </div>
+
+          {/* Professional Links */}
+          <div className="flex items-center gap-2">
+            {profileUser.githubUrl && (
+              <a
+                href={profileUser.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-lg bg-soil-50 hover:bg-soil-100 text-soil-700 transition-colors"
+                title="GitHub"
+              >
+                <Github className="w-4 h-4" />
+              </a>
+            )}
+            {profileUser.linkedinUrl && (
+              <a
+                href={profileUser.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-lg bg-soil-50 hover:bg-soil-100 text-soil-700 transition-colors"
+                title="LinkedIn"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+            )}
+            {profileUser.portfolioUrl && (
+              <a
+                href={profileUser.portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-lg bg-soil-50 hover:bg-soil-100 text-soil-700 transition-colors"
+                title="Portfolio"
+              >
+                <Globe className="w-4 h-4" />
+              </a>
+            )}
+            {isSelf && (
+              <Link
+                to="/dashboard?tab=profile"
+                className="px-3 py-1.5 rounded-lg border border-soil-300 text-soil-800 font-semibold hover:bg-soil-50 text-xs ml-2"
+              >
+                Edit Privacy Settings
+              </Link>
+            )}
+          </div>
+
+        </div>
+      </div>
+
+      {/* Published Innovations Showcase */}
+      <div className="space-y-6 mb-12">
+        <div className="flex items-center justify-between border-b border-soil-200 pb-3">
+          <div className="flex items-center gap-2">
+            <Layers className="w-5 h-5 text-soil-700" />
+            <h2 className="text-xl font-bold text-soil-950 font-display">
+              Published Innovations ({authoredProjects.length})
+            </h2>
           </div>
         </div>
 
-        {/* Summary Metrics & Privacy-filtered Contact */}
-        <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0 border-t md:border-t-0 md:border-l border-[#E9DDC9] pt-4 md:pt-0 md:pl-6">
-          <div className="flex items-center gap-6 text-sm tabular-nums">
-            <div>
-              <div className="text-xl font-display font-bold text-[#5C4033]">
-                {profile.publishedProjects.length}
-              </div>
-              <div className="text-xs text-[#8B6B4F]">Published</div>
-            </div>
-            <div>
-              <div className="text-xl font-display font-bold text-[#5C4033]">
-                {profile.teamParticipations.length}
-              </div>
-              <div className="text-xs text-[#8B6B4F]">Team Builds</div>
-            </div>
-            <div>
-              <div className="text-xl font-display font-bold text-[#4A9FC4]">
-                {profile.totalLikesReceived}
-              </div>
-              <div className="text-xs text-[#8B6B4F]">Total Likes</div>
-            </div>
+        {authoredProjects.length === 0 ? (
+          <div className="bg-white border border-soil-200 rounded-2xl p-8">
+            <LegoEmptyState
+              type="no-projects"
+              title="No projects yet"
+              description={`${profileUser.name} has not published a project on ProjectX yet.`}
+            />
           </div>
-
-          <div className="space-y-1 text-xs text-[#8B6B4F] pt-1">
-            {profile.rollNumber && (
-              <div>
-                Roll No: <span className="font-mono text-[#5C4033]">{profile.rollNumber}</span>
-              </div>
-            )}
-            {profile.email && (
-              <div>
-                Email: <span className="text-[#5C4033]">{profile.email}</span>
-              </div>
-            )}
-            {profile.mobileNumber && (
-              <div>
-                Mobile: <span className="font-mono text-[#5C4033]">{profile.mobileNumber}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Published Projects */}
-      <section className="space-y-4">
-        <h2 className="font-display text-xl font-bold text-[#5C4033]">
-          Published Innovations
-        </h2>
-        {profile.publishedProjects.length === 0 ? (
-          <LegoStateIllustration kind="no-projects" />
         ) : (
-          <div className="bg-[#FFFFFF] border border-[#E9DDC9] rounded-xl divide-y divide-[#E9DDC9] px-5">
-            {profile.publishedProjects.map((p) => (
-              <div key={p.id} className="py-5 flex items-start justify-between gap-4">
-                <div className="space-y-1 min-w-0 flex-1">
-                  <div className="text-xs text-[#8B6B4F]">
-                    <span className="font-semibold text-[#4A9FC4]">{p.categoryName}</span>
-                    <span className="mx-2">·</span>
-                    <span>{formatShortDate(p.publishedAt)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openProject(p.id)}
-                    className="font-display text-lg font-bold text-[#5C4033] hover:text-[#4A9FC4] text-left break-words max-w-full"
-                  >
-                    {p.title}
-                  </button>
-                  <p className="text-sm text-[#282522]/85 break-words">{p.shortDescription}</p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7F3EB] border border-[#E9DDC9] text-xs font-semibold text-[#5C4033] tabular-nums shrink-0">
-                  <Star className="w-3.5 h-3.5 text-[#8B6B4F]" />
-                  <span>{p.likesCount}</span>
-                </div>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {authoredProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
             ))}
           </div>
         )}
-      </section>
+      </div>
 
-      {/* Team Participation Credit */}
-      {profile.teamParticipations.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="font-display text-xl font-bold text-[#5C4033]">
-            Team Contributions
-          </h2>
-          <div className="bg-[#FFFFFF] border border-[#E9DDC9] rounded-xl divide-y divide-[#E9DDC9] px-5">
-            {profile.teamParticipations.map((p) => (
-              <div key={p.id} className="py-5 flex items-start justify-between gap-4">
-                <div className="space-y-1 min-w-0 flex-1">
-                  <div className="text-xs text-[#8B6B4F]">
-                    <span className="font-semibold text-[#4A9FC4]">{p.categoryName}</span>
-                    <span className="mx-2">·</span>
-                    <span className="capitalize">Role: {p.memberRole}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openProject(p.id)}
-                    className="font-display text-lg font-bold text-[#5C4033] hover:text-[#4A9FC4] text-left break-words max-w-full"
-                  >
-                    {p.title}
-                  </button>
-                  <p className="text-sm text-[#282522]/85 break-words">{p.shortDescription}</p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7F3EB] border border-[#E9DDC9] text-xs font-semibold text-[#5C4033] tabular-nums shrink-0">
-                  <Star className="w-3.5 h-3.5 text-[#8B6B4F]" />
-                  <span>{p.likesCount}</span>
-                </div>
-              </div>
+      {/* Team Participation Credit Section */}
+      {teamParticipations.length > 0 && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between border-b border-soil-200 pb-3">
+            <div className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-soil-700" />
+              <h2 className="text-xl font-bold text-soil-950 font-display">
+                Team Co-Developer Credits ({teamParticipations.length})
+              </h2>
+            </div>
+            <span className="text-xs text-soil-500">
+              Verified member of multi-student research teams
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {teamParticipations.map((project) => (
+              <ProjectCard key={project.id} project={project} />
             ))}
           </div>
-        </section>
+        </div>
       )}
+
     </div>
   );
 };

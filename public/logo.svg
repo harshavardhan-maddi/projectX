@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- ProjectX mark: soft red tile with a P and X monogram -->
+  <rect x="10" y="10" width="100" height="100" rx="22" fill="#C94A4A" />
+
+  <!-- P -->
+  <path d="M28 88 V34 H46 C56 34 62 40 62 49 C62 58 56 64 46 64 H28"
+        stroke="#F6CFCF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- X -->
+  <path d="M68 50 L92 88 M92 50 L68 88"
+        stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" />
+
+  <!-- Stud accent -->
+  <circle cx="90" cy="30" r="5" fill="#FFFFFF" />
+</svg>

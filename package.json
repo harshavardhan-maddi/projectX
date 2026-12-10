@@ -2,12 +2,11 @@
   "name": "projectx",
   "private": true,
   "version": "1.0.0",
-  "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:server": "tsx watch server/index.ts",
     "dev:all": "concurrently -n web,api -c red,gray \"npm run dev\" \"npm run dev:server\"",
-    "build": "tsc && vite build && tsc -p tsconfig.server.json",
+    "build": "tsc && vite build && tsc -p tsconfig.server.json && node scripts/mark-esm.cjs",
     "start": "node server-dist/server/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "preview": "vite preview",

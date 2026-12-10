@@ -1,0 +1,5 @@
+{
+  "//": "Server code is ES modules; the project root is CommonJS so hosts can require() server.js",
+  "type": "module",
+  "private": true
+}

@@ -124,7 +124,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const server = app.listen(config.port, () => {
-  console.log(`ProjectX server listening on port ${config.port}${distDir ? ' (serving frontend)' : ' (no dist/ build found)'}`);
+  console.log(`ProjectX server (Node ${process.version}) listening on port ${config.port}${distDir ? ' (serving frontend)' : ' (no dist/ build found)'}`);
   for (const problem of configErrors) console.error(`CONFIG PROBLEM: ${problem}`);
   initDatabase();
 });

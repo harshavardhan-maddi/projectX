@@ -18,7 +18,8 @@ function required(name: string, devFallback: string): string {
 
 export const config = {
   isProduction,
-  port: Number(process.env.PORT) || 4000,
+  // Hosts (Hostinger included) assign the port through PORT; 3000 is their expected fallback
+  port: Number(process.env.PORT) || 3000,
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,

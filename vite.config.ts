@@ -16,7 +16,7 @@ export default defineConfig({
     // In development the API runs separately (npm run dev:server).
     // Proxying keeps it same-origin, exactly like production.
     proxy: {
-      '/api': 'http://localhost:4000',
+      '/api': 'http://localhost:3000',
     },
   },
 });

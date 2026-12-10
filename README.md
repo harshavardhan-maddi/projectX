@@ -82,7 +82,7 @@ Requires Node.js 18.18+ and a MySQL 8 / MariaDB 10.4+ database.
 npm install
 cp .env.example .env        # fill in DB_*, JWT_SECRET, ADMIN_PASSWORD; set NODE_ENV=development locally
 npm run db:setup            # creates the tables, the SAPX admin and the default categories
-npm run dev:all             # API on :4000, site on Vite's port
+npm run dev:all             # API on :3000, site on Vite's port
 ```
 
 `npm run db:reset` **drops every ProjectX table** and starts again from an empty database.

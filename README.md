@@ -89,24 +89,32 @@ npm run dev:all             # API on :4000, site on Vite's port
 
 ## 🌐 Deploying (Hostinger or any Node host)
 
-1. **Database**: create a MySQL database and user (hPanel → Databases → MySQL Databases).
-   - Either run `npm run db:setup` from a machine that can reach the database,
-   - or generate `server/db/seed.sql` locally with `npm run db:seed-sql` (needs `ADMIN_PASSWORD` in `.env`), then in phpMyAdmin import `server/db/schema.sql` first and `server/db/seed.sql` second. Delete `seed.sql` afterwards; it contains the admin password hash.
-   - Upgrading a database created by an older version of ProjectX: the schema changed (colleges, departments, login IDs). Start from an empty database or run `npm run db:reset`.
-2. **Build**: `npm run build` produces `dist/` (website) and `server-dist/` (API).
-3. **Upload** the project (including `dist/` and `server-dist/`), run `npm install --omit=dev`, set the startup / entry file to `server.js` (it loads `server-dist/server/index.js`; either works), or use `npm start`.
-4. **Environment variables**: `NODE_ENV=production`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET` (32+ random characters; the server refuses to start without it).
-5. **HTTPS** must be on: the login cookie is `Secure` in production.
-6. Check `https://your-domain/api/health` returns `"database": "connected"`.
-7. Sign in as `SAPX`, change the admin password (Overview → Change Password), then add colleges and departments in **Colleges & Departments**.
+1. **Database**: create an empty MySQL database and a user with all privileges on it (hPanel → Databases → MySQL Databases).
+2. **Environment variables** in the host panel:
+   | Variable | Value |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `JWT_SECRET` | 32+ random characters |
+   | `DB_HOST` | `localhost` on Hostinger |
+   | `DB_PORT` | `3306` |
+   | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | from step 1 |
+   | `ADMIN_PASSWORD` | the `SAPX` admin password (8+ characters) |
+3. **Build command** `npm run build`, **entry file** `server.js` (or `server-dist/server/index.js`).
+4. Deploy. On startup the server **creates the tables and the `SAPX` admin automatically**. No phpMyAdmin import is needed.
+5. Open `https://your-domain/api/health`:
+   - `"status": "online"` means everything is ready. Sign in as `SAPX`, change the password, add colleges and departments.
+   - Otherwise `problems` says exactly what to fix (missing variable, wrong DB host/user/password/name, old tables, no admin). The sign-in form shows the same message. Fix it in the panel and restart.
 
-One Node process serves both the API (`/api/...`) and the website.
+If the database has tables from an older ProjectX version, `problems` will say so: empty the database in phpMyAdmin, or set `RESET_OLD_TABLES=yes`, restart once, then remove it.
+
+Manual alternative: `npm run db:seed-sql` writes `server/db/seed.sql`; import `server/db/schema.sql` then `seed.sql` in phpMyAdmin.
 
 ### Production safeguards
 - Passwords stored as bcrypt hashes; sessions in an httpOnly, `Secure`, `SameSite=Lax` cookie.
 - Failed sign-ins are rate-limited per IP (10 per 15 minutes); successful ones are not counted, so a shared campus network isn't locked out.
 - Security headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy) on every response.
 - Graceful shutdown on `SIGTERM` so restarts don't cut off requests.
+- Configuration or database problems never crash the app; they are reported on `/api/health` and in the sign-in form, and the database connection is retried every 30 seconds.
 
 ---
 

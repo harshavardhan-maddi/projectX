@@ -3,8 +3,9 @@ import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { config } from './config.js';
+import { config, configErrors } from './config.js';
 import { pool } from './db.js';
+import { dbStatus, initDatabase, explainDbError } from './setup.js';
 import { loadUser } from './auth.js';
 import { authRouter } from './routes/auth.js';
 import { projectsRouter } from './routes/projects.js';
@@ -28,6 +29,9 @@ app.use((_req, res, next) => {
   next();
 });
 
+/** Everything currently stopping the site from working, in plain language. */
+const currentProblems = () => [...configErrors, ...(dbStatus.problem ? [dbStatus.problem] : [])];
+
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use('/api', loadUser);
@@ -35,12 +39,34 @@ app.use('/api', loadUser);
 // ---- API ---------------------------------------------------------------------
 
 app.get('/api/health', async (_req, res) => {
+  let database = 'connected';
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'online', database: 'connected', timestamp: new Date().toISOString() });
-  } catch {
-    res.status(503).json({ status: 'degraded', database: 'unreachable', timestamp: new Date().toISOString() });
+  } catch (err) {
+    database = 'unreachable';
+    dbStatus.problem = explainDbError(err);
   }
+  const problems = currentProblems();
+  res.status(problems.length ? 503 : 200).json({
+    status: problems.length ? 'needs attention' : 'online',
+    database,
+    tablesReady: dbStatus.ready,
+    adminReady: dbStatus.adminReady,
+    problems,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Until the environment and database are ready, API calls explain why they can't work
+// (the sign-in form shows this message) instead of failing with a generic error.
+app.use('/api', (_req, res, next) => {
+  if (configErrors.length || !dbStatus.ready) {
+    const problems = currentProblems();
+    return res.status(503).json({
+      error: `The site is not fully set up yet: ${problems.join(' ') || 'the database is still starting, please retry in a moment.'}`,
+    });
+  }
+  next();
 });
 
 app.use('/api/auth', authRouter);
@@ -74,6 +100,13 @@ if (distDir) {
   );
   // Client-side routes (/explore, /project/:id, …) all load index.html
   app.get('*', (_req, res) => res.sendFile(path.join(distDir, 'index.html')));
+} else {
+  app.get('*', (_req, res) =>
+    res
+      .status(503)
+      .type('text/plain')
+      .send('ProjectX: the website build (dist/) is missing. Run "npm run build" during deployment.'),
+  );
 }
 
 // ---- Errors -------------------------------------------------------------------------
@@ -82,13 +115,28 @@ if (distDir) {
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large.' });
   if (err?.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'That record already exists.' });
+  if (['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', 'PROTOCOL_CONNECTION_LOST', 'ER_ACCESS_DENIED_ERROR'].includes(err?.code)) {
+    console.error('Database error:', err.code);
+    return res.status(503).json({ error: `Database unavailable. ${explainDbError(err)}` });
+  }
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 });
 
 const server = app.listen(config.port, () => {
-  console.log(`ProjectX server listening on port ${config.port}${distDir ? ' (serving frontend)' : ' (API only)'}`);
+  console.log(`ProjectX server listening on port ${config.port}${distDir ? ' (serving frontend)' : ' (no dist/ build found)'}`);
+  for (const problem of configErrors) console.error(`CONFIG PROBLEM: ${problem}`);
+  initDatabase();
 });
+
+server.on('error', (err: any) => {
+  console.error(`Could not start on port ${config.port}: ${err?.code || err}`);
+  process.exit(1);
+});
+
+// Log instead of crashing: a crash shows visitors a bare 503 from the host
+process.on('unhandledRejection', (reason) => console.error('Unhandled rejection:', reason));
+process.on('uncaughtException', (err) => console.error('Uncaught exception:', err));
 
 // Let in-flight requests finish when the host restarts the app
 const shutdown = (signal: string) => {

@@ -2,18 +2,25 @@ import 'dotenv/config';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-function required(name: string, devFallback?: string): string {
+/**
+ * Problems found in the environment. The server never exits because of these:
+ * it starts anyway and reports them on every page and on /api/health, so a
+ * misconfigured deployment explains itself instead of showing a bare 503.
+ */
+export const configErrors: string[] = [];
+
+function required(name: string, devFallback: string): string {
   const value = process.env[name];
   if (value) return value;
-  if (!isProduction && devFallback !== undefined) return devFallback;
-  throw new Error(`Missing required environment variable: ${name}`);
+  if (isProduction) configErrors.push(`Environment variable ${name} is not set.`);
+  return devFallback;
 }
 
 export const config = {
   isProduction,
   port: Number(process.env.PORT) || 4000,
   db: {
-    host: process.env.DB_HOST || '127.0.0.1',
+    host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
     user: required('DB_USER', 'root'),
     password: process.env.DB_PASSWORD ?? '',
@@ -26,8 +33,14 @@ export const config = {
     cookieName: 'px_session',
     sessionDays: Number(process.env.SESSION_DAYS) || 7,
   },
+  admin: {
+    loginId: (process.env.ADMIN_LOGIN_ID || 'SAPX').trim().toUpperCase(),
+    name: process.env.ADMIN_NAME || 'Platform Administrator',
+    // Only used to create the admin when the database has none yet
+    password: process.env.ADMIN_PASSWORD ?? '',
+  },
 };
 
-if (isProduction && config.auth.jwtSecret.length < 32) {
-  throw new Error('JWT_SECRET must be at least 32 characters in production.');
+if (isProduction && process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
+  configErrors.push('JWT_SECRET must be at least 32 characters long.');
 }

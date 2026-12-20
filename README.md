@@ -43,8 +43,8 @@ ProjectX is a centralised campus innovation discovery platform where engineering
 
 A fresh deployment contains **no innovations and no users** except the platform administrator.
 
-### 1. Platform Administrator (login ID `SASHT`)
-- Signs in with the login ID `SASHT` and the password set in `ADMIN_PASSWORD` when the database was seeded.
+### 1. Platform Administrator (login ID `ProjectXSA`)
+- Signs in with the login ID `ProjectXSA` and the password set in `ADMIN_PASSWORD` when the database was seeded.
 - **Colleges & Departments** tab: creates each college together with its **college login** (login ID + password), and each department of a college together with its **department login**.
 - Resets any account's password (there is no email-based reset), suspends / reactivates accounts.
 - Moderates innovations (feature, edit, remove), manages categories, handles reports, reads the audit log.
@@ -81,7 +81,7 @@ Requires Node.js 18.18+ and a MySQL 8 / MariaDB 10.4+ database.
 ```bash
 npm install
 cp .env.example .env        # fill in DB_*, JWT_SECRET, ADMIN_PASSWORD; set NODE_ENV=development locally
-npm run db:setup            # creates the tables, the SASHT admin and the default categories
+npm run db:setup            # creates the tables, the ProjectXSA admin and the default categories
 npm run dev:all             # API on :3000, site on Vite's port
 ```
 
@@ -98,11 +98,11 @@ npm run dev:all             # API on :3000, site on Vite's port
    | `DB_HOST` | `localhost` on Hostinger |
    | `DB_PORT` | `3306` |
    | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | from step 1 |
-   | `ADMIN_PASSWORD` | the `SASHT` admin password (8+ characters) |
+   | `ADMIN_PASSWORD` | the `ProjectXSA` admin password (8+ characters) |
 3. **Build command** `npm run build`, **entry file** `server.js` (or `server-dist/server/index.js`).
-4. Deploy. On startup the server **creates the tables and the `SASHT` admin automatically**. No phpMyAdmin import is needed.
+4. Deploy. On startup the server **creates the tables and the `ProjectXSA` admin automatically**. No phpMyAdmin import is needed.
 5. Open `https://your-domain/api/health`:
-   - `"status": "online"` means everything is ready. Sign in as `SASHT`, change the password, add colleges and departments.
+   - `"status": "online"` means everything is ready. Sign in as `ProjectXSA`, change the password, add colleges and departments.
    - Otherwise `problems` says exactly what to fix (missing variable, wrong DB host/user/password/name, old tables, no admin). The sign-in form shows the same message. Fix it in the panel and restart.
 
 To change the login ID or password of an admin that already exists, set the new `ADMIN_LOGIN_ID` and `ADMIN_PASSWORD`, add `RESET_ADMIN_CREDENTIALS=yes`, restart once, then remove `RESET_ADMIN_CREDENTIALS`. While it is set, every restart overwrites the admin password.

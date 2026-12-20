@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS departments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Roles:
---   admin       platform administrator, signs in with login_id (e.g. SASHT)
+--   admin       platform administrator, signs in with login_id (e.g. ProjectXSA)
 --   college     college login created by the admin, signs in with login_id
 --   department  department login created by the admin, signs in with login_id
 --   student     innovator who registered themselves, signs in with email

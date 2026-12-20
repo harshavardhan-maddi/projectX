@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   Search, 
@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useProjects } from '../../context/ProjectContext';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, isAdmin, isStudent, isInstitution, logout } = useAuth();
@@ -28,6 +29,8 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,6 +46,17 @@ export const Navbar: React.FC = () => {
   const closeDropdowns = () => {
     setUserDropdownOpen(false);
     setMobileMenuOpen(false);
+  };
+
+  const cancelLogout = useCallback(() => setConfirmLogout(false), []);
+  const doLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+      setConfirmLogout(false);
+    }
   };
 
   return (
@@ -227,8 +241,9 @@ export const Navbar: React.FC = () => {
                       <div className="border-t border-soil-100 pt-1">
                         <button
                           onClick={() => {
+                            // Always ask first
                             closeDropdowns();
-                            logout();
+                            setConfirmLogout(true);
                           }}
                           className="w-full flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 text-left"
                         >
@@ -311,6 +326,17 @@ export const Navbar: React.FC = () => {
 
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Log out?"
+        message={`You are signed in as ${user?.name ?? 'this account'}. You will need to sign in again to use it.`}
+        confirmLabel={loggingOut ? 'Logging out…' : 'Log Out'}
+        danger
+        busy={loggingOut}
+        onConfirm={doLogout}
+        onCancel={cancelLogout}
+      />
     </header>
   );
 };

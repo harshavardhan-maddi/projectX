@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Filter, X, RotateCcw } from 'lucide-react';
 import { useProjects } from '../../context/ProjectContext';
 
-export const ProjectFilters: React.FC = () => {
+/** stacked: one column without its own card, for the filter drawer */
+export const ProjectFilters: React.FC<{ stacked?: boolean }> = ({ stacked = false }) => {
   const { projects, categories, filters, setFilter, clearFilters } = useProjects();
 
   // Extract unique options from current database
@@ -31,10 +32,10 @@ export const ProjectFilters: React.FC = () => {
     Boolean(filters.searchQuery.trim());
 
   return (
-    <div className="bg-white border border-soil-200 rounded-xl p-4 md:p-5 shadow-subtle mb-6">
+    <div className={stacked ? '' : 'bg-white border border-soil-200 rounded-xl p-4 md:p-5 shadow-subtle mb-6'}>
       
       {/* Filter Header with Clear All Button */}
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-soil-100">
+      <div className={`flex items-center justify-between pb-3 mb-4 border-b border-soil-100 ${stacked ? 'hidden' : ''}`}>
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-soil-700" />
           <h3 className="text-sm font-bold text-soil-900 font-display uppercase tracking-wide">
@@ -54,7 +55,7 @@ export const ProjectFilters: React.FC = () => {
       </div>
 
       {/* Main Filter Dropdowns Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className={stacked ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3'}>
         
         {/* 1. Category */}
         <div>

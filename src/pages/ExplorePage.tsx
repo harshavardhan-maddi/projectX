@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Search, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Search, LayoutGrid, List, SlidersHorizontal, X, RotateCcw } from 'lucide-react';
 import { useProjects } from '../context/ProjectContext';
-import { useAuth } from '../context/AuthContext';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectFilters } from '../components/project/ProjectFilters';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 
+/**
+ * Landing page: the innovations straight away. Search, sort, layout and the
+ * filters live behind the Filters button at the top right.
+ */
 export const ExplorePage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { filteredProjects, filters, setFilter, clearFilters } = useProjects();
-  const { isAuthenticated } = useAuth();
+  const { projects, filteredProjects, filters, setFilter, clearFilters } = useProjects();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showFiltersPanel, setShowFiltersPanel] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Sync URL search params if provided (e.g. ?sort=most_liked or ?q=drone)
   useEffect(() => {
@@ -26,131 +29,191 @@ export const ExplorePage: React.FC = () => {
     }
   }, [searchParams]);
 
+  // While the drawer is open: Escape closes it and the page behind does not scroll
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFiltersOpen(false);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
+
+  // Narrowing filters in use (sort order is not counted)
+  const activeCount = [
+    filters.searchQuery.trim() !== '',
+    filters.category !== 'All',
+    filters.college !== 'All',
+    filters.department !== 'All',
+    filters.technology !== 'All',
+    filters.projectType !== 'all',
+  ].filter(Boolean).length;
+
+  const resultLabel = `${filteredProjects.length} innovation${filteredProjects.length === 1 ? '' : 's'}`;
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-      
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl md:text-4xl font-extrabold text-soil-950 font-display tracking-tight">
-          Student projects
-        </h1>
-        <p className="text-sm text-soil-600 mt-1 max-w-2xl leading-relaxed">
-          Browse what students across colleges are building. Search and filter by category, college, department or technology.
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-8">
+      {/* Count on the left, Filters button on the top right */}
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <p className="text-xs text-soil-600">
+          {activeCount > 0 ? (
+            <>
+              <strong className="text-soil-900">{filteredProjects.length}</strong> of {projects.length} shown
+              <button onClick={clearFilters} className="ml-2 font-semibold text-sky-700 hover:underline">
+                Clear
+              </button>
+            </>
+          ) : (
+            <strong className="text-soil-900 font-semibold">{resultLabel}</strong>
+          )}
         </p>
-        {!isAuthenticated && (
-          <p className="text-sm text-soil-600 mt-2">
-            <Link to="/login" className="font-semibold text-sky-700 hover:underline">Sign in</Link>
-            {' '}or{' '}
-            <Link to="/signup" className="font-semibold text-sky-700 hover:underline">create an account</Link>
-            {' '}to open a project and see the full details.
-          </p>
-        )}
+
+        <button
+          onClick={() => setFiltersOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={filtersOpen}
+          className={`relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border shadow-subtle transition-colors ${
+            activeCount > 0
+              ? 'bg-sky-600 text-cream-100 border-sky-600 hover:bg-sky-700'
+              : 'bg-white text-soil-800 border-soil-200 hover:bg-soil-50'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>Filters</span>
+          {activeCount > 0 && (
+            <span className="ml-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-white text-sky-700 text-[10px] font-bold flex items-center justify-center">
+              {activeCount}
+            </span>
+          )}
+        </button>
       </div>
 
-      {/* Main Search & Control Bar */}
-      <div className="bg-white border border-soil-200 rounded-xl p-3 md:p-4 mb-4 shadow-subtle flex flex-col md:flex-row gap-3 items-center justify-between">
-        
-        {/* Full-width Search Input */}
-        <div className="relative w-full md:max-w-md">
-          <input
-            type="text"
-            placeholder="Search by title, technology, student, or college..."
-            value={filters.searchQuery}
-            onChange={(e) => setFilter('searchQuery', e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs md:text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg placeholder-soil-400 text-soil-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
-          />
-          <Search className="w-4 h-4 text-soil-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        </div>
-
-        {/* Right Controls: Sort & Layout Toggle */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
-          
-          {/* Toggle Filters Panel */}
-          <button
-            onClick={() => setShowFiltersPanel(!showFiltersPanel)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-              showFiltersPanel
-                ? 'bg-sky-600 text-cream-100 border-sky-600'
-                : 'bg-white text-soil-700 border-soil-200 hover:bg-soil-50'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Filters</span>
-          </button>
-
-          {/* Sort By Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-soil-500 font-medium hidden sm:inline">Sort:</span>
-            <select
-              value={filters.sortBy}
-              onChange={(e) => setFilter('sortBy', e.target.value as any)}
-              className="text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg py-1.5 px-2.5 text-soil-900 font-semibold focus:outline-none focus:ring-1 focus:ring-sky-500"
-            >
-              <option value="most_liked">Most Appreciated (Likes)</option>
-              <option value="most_popular">Most Popular (Trending)</option>
-              <option value="newest">Recently Published (Newest)</option>
-              <option value="oldest">Oldest First</option>
-            </select>
-          </div>
-
-          {/* View Mode Toggle (Grid vs List) */}
-          <div className="hidden sm:flex items-center border border-soil-200 rounded-lg p-0.5 bg-[#FAFAFA]">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-md transition-colors ${
-                viewMode === 'grid' ? 'bg-white text-soil-900 shadow-sm' : 'text-soil-500 hover:text-soil-800'
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-md transition-colors ${
-                viewMode === 'list' ? 'bg-white text-soil-900 shadow-sm' : 'text-soil-500 hover:text-soil-800'
-              }`}
-              title="List View"
-            >
-              <List className="w-4 h-4" />
-            </button>
-          </div>
-
-        </div>
-      </div>
-
-      {/* Filter Component */}
-      {showFiltersPanel && <ProjectFilters />}
-
-      {/* Results Count Header */}
-      <div className="flex items-center justify-between text-xs text-soil-600 mb-4 px-1">
-        <span>
-          Showing <strong className="text-soil-900 font-bold">{filteredProjects.length}</strong> innovation{filteredProjects.length === 1 ? '' : 's'}
-        </span>
-      </div>
-
-      {/* Projects Listing or Empty State */}
+      {/* Innovations */}
       {filteredProjects.length === 0 ? (
         <div className="bg-white border border-soil-200 rounded-2xl py-12 px-4 shadow-subtle my-6">
-          <LegoEmptyState
-            type="no-search-results"
-            actionLabel="Clear filters"
-            onActionClick={clearFilters}
-          />
+          <LegoEmptyState type="no-search-results" actionLabel="Clear filters" onActionClick={clearFilters} />
         </div>
       ) : (
-        <div
-          className={
-            viewMode === 'grid'
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5'
-              : 'space-y-4'
-          }
-        >
+        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-5' : 'space-y-4'}>
           {filteredProjects.map((project) => (
             <ProjectCard key={project.id} project={project} viewMode={viewMode} />
           ))}
         </div>
       )}
 
+      {/* Filter drawer: slides in from the right (full width on phones) */}
+      {filtersOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[90]">
+            <div aria-hidden className="absolute inset-0 bg-black/40 animate-fade-in" onClick={() => setFiltersOpen(false)} />
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Search and filter innovations"
+              className="absolute inset-y-0 right-0 w-full sm:max-w-sm bg-white shadow-2xl flex flex-col animate-drawer-in"
+            >
+              <div className="flex items-center justify-between px-5 h-16 border-b border-soil-100 shrink-0">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-soil-900 font-display flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-soil-600" />
+                  Filters
+                </h2>
+                <button
+                  onClick={() => setFiltersOpen(false)}
+                  className="p-2 -mr-2 rounded-lg text-soil-600 hover:bg-soil-100"
+                  aria-label="Close filters"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-5">
+                {/* Search */}
+                <div>
+                  <label htmlFor="explore-search" className="block text-[11px] font-bold uppercase tracking-wider text-soil-600 mb-1">
+                    Search
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="explore-search"
+                      type="search"
+                      placeholder="Title, technology, student or college…"
+                      value={filters.searchQuery}
+                      onChange={(e) => setFilter('searchQuery', e.target.value)}
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg placeholder-soil-400 text-soil-900 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    />
+                    <Search className="w-4 h-4 text-soil-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  </div>
+                </div>
+
+                {/* Sort */}
+                <div>
+                  <label htmlFor="explore-sort" className="block text-[11px] font-bold uppercase tracking-wider text-soil-600 mb-1">
+                    Sort by
+                  </label>
+                  <select
+                    id="explore-sort"
+                    value={filters.sortBy}
+                    onChange={(e) => setFilter('sortBy', e.target.value as any)}
+                    className="w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg py-2 px-2.5 text-soil-900 font-medium focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  >
+                    <option value="most_liked">Most Appreciated (Likes)</option>
+                    <option value="most_popular">Most Popular (Trending)</option>
+                    <option value="newest">Recently Published (Newest)</option>
+                    <option value="oldest">Oldest First</option>
+                  </select>
+                </div>
+
+                {/* Layout */}
+                <div>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-soil-600 mb-1">Layout</span>
+                  <div className="grid grid-cols-2 gap-1 border border-soil-200 rounded-lg p-0.5 bg-[#FAFAFA]">
+                    {(
+                      [
+                        ['grid', 'Grid', LayoutGrid],
+                        ['list', 'List', List],
+                      ] as const
+                    ).map(([mode, label, Icon]) => (
+                      <button
+                        key={mode}
+                        onClick={() => setViewMode(mode)}
+                        aria-pressed={viewMode === mode}
+                        className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                          viewMode === mode ? 'bg-white text-soil-900 shadow-sm' : 'text-soil-500 hover:text-soil-800'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <ProjectFilters stacked />
+              </div>
+
+              <div className="flex gap-2 px-5 py-4 border-t border-soil-100 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button
+                  onClick={clearFilters}
+                  disabled={activeCount === 0}
+                  className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-soil-700 bg-soil-100 hover:bg-soil-200 disabled:opacity-50 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset
+                </button>
+                <button
+                  onClick={() => setFiltersOpen(false)}
+                  className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-cream-100 bg-sky-600 hover:bg-sky-700 transition-colors"
+                >
+                  Show {resultLabel}
+                </button>
+              </div>
+            </aside>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };

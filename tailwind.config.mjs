@@ -80,6 +80,8 @@ export default {
         'lego-bounce': 'legoBounce 1.5s ease-in-out infinite',
         'lego-snap': 'legoSnap 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
         'pulse-subtle': 'pulseSubtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'drawer-in': 'drawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
+        'fade-in': 'fadeIn 0.2s ease-out',
       },
       keyframes: {
         legoBounce: {
@@ -90,6 +92,14 @@ export default {
           '0%': { transform: 'translateY(-18px) scale(0.92)', opacity: '0' },
           '70%': { transform: 'translateY(2px) scale(1.02)', opacity: '1' },
           '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
+        },
+        drawerIn: {
+          '0%': { transform: 'translateX(100%)' },
+          '100%': { transform: 'translateX(0)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
         },
         pulseSubtle: {
           '0%, 100%': { opacity: '1' },

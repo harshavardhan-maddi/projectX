@@ -35,7 +35,7 @@ export const config = {
     sessionDays: Number(process.env.SESSION_DAYS) || 7,
   },
   admin: {
-    loginId: (process.env.ADMIN_LOGIN_ID || 'SAPX').trim().toUpperCase(),
+    loginId: (process.env.ADMIN_LOGIN_ID || 'SASHT').trim().toUpperCase(),
     name: process.env.ADMIN_NAME || 'Platform Administrator',
     // Only used to create the admin when the database has none yet
     password: process.env.ADMIN_PASSWORD ?? '',

@@ -119,6 +119,28 @@ async function initOnce() {
   const [admins] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'");
   if (Number(admins[0]?.n) > 0) {
     dbStatus.adminReady = true;
+    // One-time switch: overwrite the existing admin's login ID and password from
+    // ADMIN_LOGIN_ID / ADMIN_PASSWORD. Remove the variable after one restart, or
+    // every restart will undo a password changed from the panel.
+    if (process.env.RESET_ADMIN_CREDENTIALS === 'yes') {
+      if (config.admin.password.length < 8) {
+        console.warn('RESET_ADMIN_CREDENTIALS is set but ADMIN_PASSWORD is missing or under 8 characters. Admin not changed.');
+      } else {
+        const [taken] = await pool.query<any[]>(
+          "SELECT id FROM users WHERE login_id = ? AND role <> 'admin' LIMIT 1",
+          [config.admin.loginId],
+        );
+        if (taken.length > 0) {
+          console.warn(`RESET_ADMIN_CREDENTIALS: login ID ${config.admin.loginId} already belongs to another account. Admin not changed.`);
+        } else {
+          await pool.query(
+            "UPDATE users SET login_id = ?, password_hash = ? WHERE role = 'admin' ORDER BY (id = 'user-admin') DESC, created_at ASC LIMIT 1",
+            [config.admin.loginId, await bcrypt.hash(config.admin.password, 12)],
+          );
+          console.log(`Admin credentials reset: login ID is now ${config.admin.loginId}. Remove RESET_ADMIN_CREDENTIALS and restart.`);
+        }
+      }
+    }
   } else if (config.admin.password.length >= 8) {
     await pool.query(
       `INSERT IGNORE INTO users (id, login_id, email, password_hash, name, role, status, show_email, show_roll_number)

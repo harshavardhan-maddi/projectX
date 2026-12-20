@@ -7,7 +7,7 @@
  *   npm run db:seed-sql              write server/db/seed.sql for a phpMyAdmin import (no DB needed)
  *
  * Starting data:
- *   - the platform administrator: ADMIN_LOGIN_ID (default SAPX) / ADMIN_PASSWORD
+ *   - the platform administrator: ADMIN_LOGIN_ID (default SASHT) / ADMIN_PASSWORD
  *   - the default innovation categories
  *
  * Colleges, college logins, departments and department logins are created by the
@@ -25,7 +25,7 @@ const args = process.argv.slice(2);
 const sqlOut = args.includes('--sql') ? path.join(here, 'seed.sql') : null;
 const reset = args.includes('--reset');
 
-const ADMIN_LOGIN_ID = (process.env.ADMIN_LOGIN_ID || 'SAPX').trim().toUpperCase();
+const ADMIN_LOGIN_ID = (process.env.ADMIN_LOGIN_ID || 'SASHT').trim().toUpperCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
 const ADMIN_NAME = process.env.ADMIN_NAME || 'Platform Administrator';
 

@@ -16,16 +16,45 @@ function required(name: string, devFallback: string): string {
   return devFallback;
 }
 
+/**
+ * DATABASE_URL (mysql://user:password@host:port/database), as some hosts set it,
+ * takes precedence over the separate DB_* variables.
+ */
+function dbFromUrl(raw: string | undefined) {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (!/^(mysql|mariadb):$/.test(url.protocol)) throw new Error('not mysql');
+    const name = decodeURIComponent(url.pathname.replace(/^\//, ''));
+    const user = decodeURIComponent(url.username);
+    if (!url.hostname || !user || !name) throw new Error('incomplete');
+    return {
+      host: url.hostname,
+      port: Number(url.port) || 3306,
+      user,
+      password: decodeURIComponent(url.password),
+      name,
+    };
+  } catch {
+    configErrors.push('DATABASE_URL is not a valid MySQL URL. Expected mysql://user:password@host:3306/database.');
+    return null;
+  }
+}
+
+const dbUrl = dbFromUrl(process.env.DATABASE_URL);
+
 export const config = {
   isProduction,
   // Hosts (Hostinger included) assign the port through PORT; 3000 is their expected fallback
   port: Number(process.env.PORT) || 3000,
   db: {
-    host: process.env.DB_HOST || 'localhost',
-    port: Number(process.env.DB_PORT) || 3306,
-    user: required('DB_USER', 'root'),
-    password: process.env.DB_PASSWORD ?? '',
-    name: required('DB_NAME', 'projectx'),
+    ...(dbUrl ?? {
+      host: process.env.DB_HOST || 'localhost',
+      port: Number(process.env.DB_PORT) || 3306,
+      user: required('DB_USER', 'root'),
+      password: process.env.DB_PASSWORD ?? '',
+      name: required('DB_NAME', 'projectx'),
+    }),
     connectionLimit: Number(process.env.DB_CONNECTION_LIMIT) || 10,
   },
   auth: {

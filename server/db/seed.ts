@@ -89,6 +89,8 @@ async function main() {
   }
 
   const conn = await mysql.createConnection({
+    // DATABASE_URL (mysql://user:password@host:port/database) wins over the DB_* variables
+    ...(process.env.DATABASE_URL ? { uri: process.env.DATABASE_URL } : {}),
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root',

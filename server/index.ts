@@ -32,6 +32,15 @@ app.use((_req, res, next) => {
 /** Everything currently stopping the site from working, in plain language. */
 const currentProblems = () => [...configErrors, ...(dbStatus.problem ? [dbStatus.problem] : [])];
 
+// Hostinger's edge answers /api/* itself on its hostingersite.com domains, so the
+// frontend calls /px-api/* instead. Map it onto the /api routes below.
+app.use((req, _res, next) => {
+  if (req.url === '/px-api' || req.url.startsWith('/px-api/') || req.url.startsWith('/px-api?')) {
+    req.url = '/api' + req.url.slice('/px-api'.length);
+  }
+  next();
+});
+
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use('/api', loadUser);

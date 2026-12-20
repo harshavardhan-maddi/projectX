@@ -19,7 +19,8 @@ export class ApiError extends Error {
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${url}`, {
+    // Not /api: Hostinger's edge intercepts /api/* (see server/index.ts)
+    res = await fetch(`/px-api${url}`, {
       method,
       credentials: 'same-origin',
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,

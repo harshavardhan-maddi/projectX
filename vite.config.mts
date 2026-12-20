@@ -17,6 +17,7 @@ export default defineConfig({
     // Proxying keeps it same-origin, exactly like production.
     proxy: {
       '/api': 'http://localhost:3000',
+      '/px-api': 'http://localhost:3000',
     },
   },
 });

@@ -116,7 +116,7 @@ Manual alternative: `npm run db:seed-sql` writes `server/db/seed.sql`; import `s
 - Failed sign-ins are rate-limited per IP (10 per 15 minutes); successful ones are not counted, so a shared campus network isn't locked out.
 - Security headers (HSTS, X-Frame-Options, nosniff, Referrer-Policy) on every response.
 - Graceful shutdown on `SIGTERM` so restarts don't cut off requests.
-- Configuration or database problems never crash the app; they are reported on `/api/health` and in the sign-in form, and the database connection is retried every 30 seconds.
+- Configuration or database problems never crash the app; they are reported on `/px-api/health` (also `/api/health`, except on Hostinger's `hostingersite.com` addresses, whose edge answers `/api/*` itself) and in the sign-in form, and the database connection is retried every 30 seconds.
 
 ---
 

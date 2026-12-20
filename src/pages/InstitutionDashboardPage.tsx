@@ -5,13 +5,17 @@ import { useAuth } from '../context/AuthContext';
 import { api, type InstitutionOverview } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
+import { DepartmentsPanel } from '../components/institution/DepartmentsPanel';
 
-/** Read-only console for college and department logins: their innovators and innovations. */
+/**
+ * Console for college and department logins: their innovators and innovations.
+ * College logins also add and remove their own departments.
+ */
 export const InstitutionDashboardPage: React.FC = () => {
   const { user, isInstitution } = useAuth();
   const [data, setData] = useState<InstitutionOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'projects' | 'innovators' | 'account'>('projects');
+  const [tab, setTab] = useState<'projects' | 'innovators' | 'departments' | 'account'>('projects');
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
 
@@ -101,10 +105,11 @@ export const InstitutionDashboardPage: React.FC = () => {
       <div className="flex flex-wrap gap-2 border-b border-soil-200 pb-3 mb-6">
         {tabBtn('projects', `Innovations (${data?.projects.length ?? 0})`)}
         {tabBtn('innovators', `Innovators (${data?.innovators.length ?? 0})`)}
+        {isCollege && tabBtn('departments', 'Departments')}
         {tabBtn('account', 'Account')}
       </div>
 
-      {tab !== 'account' && (
+      {(tab === 'projects' || tab === 'innovators') && (
         <div className="flex flex-col sm:flex-row gap-3 mb-4">
           <div className="relative w-full sm:max-w-xs">
             <input
@@ -226,6 +231,10 @@ export const InstitutionDashboardPage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'departments' && isCollege && (
+        <DepartmentsPanel collegeName={data?.college?.name ?? user.college} />
       )}
 
       {tab === 'account' && (

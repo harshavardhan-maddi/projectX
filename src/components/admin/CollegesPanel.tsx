@@ -7,7 +7,7 @@ import { MIN_PASSWORD } from '../../context/AuthContext';
 const inputCls = 'w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900';
 
 /** Name + login ID + password form, used for both colleges and departments. */
-const CredentialsForm: React.FC<{
+export const CredentialsForm: React.FC<{
   namePlaceholder: string;
   submitLabel: string;
   onSubmit: (data: { name: string; loginId: string; password: string }) => Promise<void>;
@@ -66,7 +66,7 @@ const CredentialsForm: React.FC<{
   );
 };
 
-const LoginBadge: React.FC<{ loginId?: string; status?: string }> = ({ loginId, status }) =>
+export const LoginBadge: React.FC<{ loginId?: string; status?: string }> = ({ loginId, status }) =>
   loginId ? (
     <span className="inline-flex items-center gap-1.5">
       <span className="font-mono text-[11px] bg-soil-100 text-soil-800 px-2 py-0.5 rounded">{loginId}</span>

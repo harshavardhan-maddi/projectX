@@ -8,6 +8,7 @@ import type {
   ActivityLog,
   UserPrivacySettings,
   College,
+  Department,
 } from '../types';
 
 export class ApiError extends Error {
@@ -72,6 +73,10 @@ export const api = {
 
   institution: {
     overview: () => get<InstitutionOverview>('/institution/overview'),
+    /** College logins: the departments of their own college */
+    departments: () => get<Department[]>('/institution/departments'),
+    addDepartment: (data: Credentials) => post<Department[]>('/institution/departments', data),
+    removeDepartment: (id: string) => del<Department[]>(`/institution/departments/${encodeURIComponent(id)}`),
   },
 
   auth: {

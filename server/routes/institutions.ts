@@ -146,35 +146,72 @@ adminInstitutionsRouter.delete(
   }),
 );
 
+// ---- Departments: shared by the admin and by college logins -----------------------
+
+type Outcome = { status: number; error: string } | null;
+
+/** Create a department and its login under a college. Returns an error outcome, or null on success. */
+async function createDepartment(collegeId: string, body: any, req: any): Promise<Outcome> {
+  const college = await queryOne<Row>('SELECT id, name FROM colleges WHERE id = ?', [collegeId]);
+  if (!college) return { status: 404, error: 'College not found.' };
+  const name = str(body?.name, 150);
+  if (!name) return { status: 400, error: 'Department name is required.' };
+  if (await queryOne('SELECT id FROM departments WHERE college_id = ? AND name = ?', [college.id, name])) {
+    return { status: 409, error: `${college.name} already has a ${name} department.` };
+  }
+  const creds = await checkCredentials(body?.loginId, body?.password);
+  if ('error' in creds) return { status: 400, error: creds.error };
+
+  const departmentId = newId('dept');
+  const hash = await bcrypt.hash(body.password, 12);
+  await transaction(async (conn) => {
+    await conn.execute('INSERT INTO departments (id, college_id, name) VALUES (?, ?, ?)', [departmentId, college.id, name]);
+    await conn.execute(
+      `INSERT INTO users (id, login_id, password_hash, name, college_id, department_id, college, department, role,
+         show_email, show_roll_number)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'department', 0, 0)`,
+      [newId('user'), creds.loginId, hash, `${name}, ${college.name}`, college.id, departmentId, college.name, name],
+    );
+  });
+  await logActivity(req.user, `Created department: ${name} (${college.name})`, `Login ID ${creds.loginId}`, req.ip);
+  return null;
+}
+
+/**
+ * Delete a department and its login, if no innovators are registered under it.
+ * onlyCollegeId limits the delete to one college (for college logins).
+ */
+async function deleteDepartment(departmentId: string, req: any, onlyCollegeId?: string): Promise<Outcome> {
+  const dept = await queryOne<Row>(
+    'SELECT d.id, d.name, d.college_id, c.name AS college_name FROM departments d JOIN colleges c ON c.id = d.college_id WHERE d.id = ?',
+    [departmentId],
+  );
+  // A department of another college looks the same as a missing one
+  if (!dept || (onlyCollegeId !== undefined && dept.college_id !== onlyCollegeId)) {
+    return { status: 404, error: 'Department not found.' };
+  }
+  const students = await queryOne<Row>("SELECT COUNT(*) AS n FROM users WHERE department_id = ? AND role = 'student'", [
+    dept.id,
+  ]);
+  if (Number(students?.n) > 0) {
+    return {
+      status: 409,
+      error: `${dept.name} has ${students!.n} registered innovator(s). Suspend its login instead of deleting it.`,
+    };
+  }
+  await transaction(async (conn) => {
+    await conn.execute("DELETE FROM users WHERE department_id = ? AND role = 'department'", [dept.id]);
+    await conn.execute('DELETE FROM departments WHERE id = ?', [dept.id]);
+  });
+  await logActivity(req.user, `Deleted department: ${dept.name} (${dept.college_name})`, '', req.ip);
+  return null;
+}
+
 adminInstitutionsRouter.post(
   '/colleges/:id/departments',
   ah(async (req, res) => {
-    const college = await queryOne<Row>('SELECT id, name FROM colleges WHERE id = ?', [req.params.id]);
-    if (!college) return res.status(404).json({ error: 'College not found.' });
-    const name = str(req.body?.name, 150);
-    if (!name) return badRequest(res, 'Department name is required.');
-    if (await queryOne('SELECT id FROM departments WHERE college_id = ? AND name = ?', [college.id, name])) {
-      return res.status(409).json({ error: `${college.name} already has a ${name} department.` });
-    }
-    const creds = await checkCredentials(req.body?.loginId, req.body?.password);
-    if ('error' in creds) return badRequest(res, creds.error);
-
-    const departmentId = newId('dept');
-    const hash = await bcrypt.hash(req.body.password, 12);
-    await transaction(async (conn) => {
-      await conn.execute('INSERT INTO departments (id, college_id, name) VALUES (?, ?, ?)', [
-        departmentId,
-        college.id,
-        name,
-      ]);
-      await conn.execute(
-        `INSERT INTO users (id, login_id, password_hash, name, college_id, department_id, college, department, role,
-           show_email, show_roll_number)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'department', 0, 0)`,
-        [newId('user'), creds.loginId, hash, `${name}, ${college.name}`, college.id, departmentId, college.name, name],
-      );
-    });
-    await logActivity(req.user, `Created department: ${name} (${college.name})`, `Login ID ${creds.loginId}`, req.ip);
+    const failed = await createDepartment(req.params.id, req.body, req);
+    if (failed) return res.status(failed.status).json({ error: failed.error });
     res.status(201).json(await listColleges(true));
   }),
 );
@@ -182,25 +219,8 @@ adminInstitutionsRouter.post(
 adminInstitutionsRouter.delete(
   '/departments/:id',
   ah(async (req, res) => {
-    const dept = await queryOne<Row>(
-      'SELECT d.id, d.name, c.name AS college_name FROM departments d JOIN colleges c ON c.id = d.college_id WHERE d.id = ?',
-      [req.params.id],
-    );
-    if (!dept) return res.status(404).json({ error: 'Department not found.' });
-    const students = await queryOne<Row>(
-      "SELECT COUNT(*) AS n FROM users WHERE department_id = ? AND role = 'student'",
-      [dept.id],
-    );
-    if (Number(students?.n) > 0) {
-      return res.status(409).json({
-        error: `${dept.name} has ${students!.n} registered innovator(s). Suspend its login instead of deleting it.`,
-      });
-    }
-    await transaction(async (conn) => {
-      await conn.execute("DELETE FROM users WHERE department_id = ? AND role = 'department'", [dept.id]);
-      await conn.execute('DELETE FROM departments WHERE id = ?', [dept.id]);
-    });
-    await logActivity(req.user, `Deleted department: ${dept.name} (${dept.college_name})`, '', req.ip);
+    const failed = await deleteDepartment(req.params.id, req);
+    if (failed) return res.status(failed.status).json({ error: failed.error });
     res.json(await listColleges(true));
   }),
 );
@@ -255,5 +275,55 @@ institutionRouter.get(
       innovators: innovators.map(toUser),
       projects: projects.map((r) => toProject(r, u)),
     });
+  }),
+);
+
+// ---- College logins: manage the departments of their own college -----------------
+// The college always comes from the signed-in account, never from the request.
+
+/** The signed-in college's id, or sends 403/409 and returns null. */
+function ownCollegeId(req: any, res: any): string | null {
+  if (req.user?.role !== 'college') {
+    res.status(403).json({ error: 'Only a college login can manage departments.' });
+    return null;
+  }
+  if (!req.user.collegeId) {
+    res.status(409).json({ error: 'This login is not linked to a college.' });
+    return null;
+  }
+  return req.user.collegeId;
+}
+
+const ownDepartments = async (collegeId: string): Promise<Department[]> =>
+  (await listColleges(true)).find((c) => c.id === collegeId)?.departments ?? [];
+
+institutionRouter.get(
+  '/departments',
+  ah(async (req, res) => {
+    const collegeId = ownCollegeId(req, res);
+    if (!collegeId) return;
+    res.json(await ownDepartments(collegeId));
+  }),
+);
+
+institutionRouter.post(
+  '/departments',
+  ah(async (req, res) => {
+    const collegeId = ownCollegeId(req, res);
+    if (!collegeId) return;
+    const failed = await createDepartment(collegeId, req.body, req);
+    if (failed) return res.status(failed.status).json({ error: failed.error });
+    res.status(201).json(await ownDepartments(collegeId));
+  }),
+);
+
+institutionRouter.delete(
+  '/departments/:id',
+  ah(async (req, res) => {
+    const collegeId = ownCollegeId(req, res);
+    if (!collegeId) return;
+    const failed = await deleteDepartment(req.params.id, req, collegeId);
+    if (failed) return res.status(failed.status).json({ error: failed.error });
+    res.json(await ownDepartments(collegeId));
   }),
 );

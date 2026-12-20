@@ -51,14 +51,15 @@ A fresh deployment contains **no innovations and no users** except the platform 
 
 ### 2. College login
 - Created by the admin. Signs in with its login ID.
-- Read-only **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.
+- **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.
+- **Departments** tab: adds departments of its own college, each with its **department login** (login ID + password), and deletes departments that have no registered innovators. It cannot touch other colleges.
 
 ### 3. Department login
-- Created by the admin under a college. Signs in with its login ID.
+- Created by the admin or by its college login. Signs in with its login ID.
 - Read-only **Department Dashboard** (`/institution`): innovators and innovations from that department only.
 
 ### 4. Innovator (registered student)
-- Registers at `/signup`, choosing a **college from the admin's list** and then a **department of that college**. Registration is not possible until the admin has added at least one college with a department.
+- Registers at `/signup`, choosing a **college from the admin's list** and then a **department of that college**. Registration is not possible until at least one college has a department.
 - Signs in with their email. Publishes innovations, stars, saves, sends private recommendations, reports content.
 
 ### Visitor

@@ -11,6 +11,19 @@ import { parseJson, type Row } from './db.js';
 const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : undefined);
 const opt = <T>(v: T | null | undefined) => (v === null ? undefined : v);
 
+/**
+ * Admin, college and department accounts always show the logo of their login
+ * type (files in public/avatars). Only innovators choose their own avatar.
+ */
+export const ROLE_AVATARS: Record<string, string> = {
+  admin: '/avatars/admin.svg',
+  college: '/avatars/college.svg',
+  department: '/avatars/department.svg',
+};
+
+export const avatarFor = (role: string, avatarUrl: unknown): string | undefined =>
+  ROLE_AVATARS[role] ?? (avatarUrl ? String(avatarUrl) : undefined);
+
 /** Full user record — only ever sent to the user themselves or to admins. */
 export function toUser(r: Row): User {
   return {
@@ -25,7 +38,7 @@ export function toUser(r: Row): User {
     department: r.department,
     mobile: opt(r.mobile),
     bio: opt(r.bio),
-    avatarUrl: opt(r.avatar_url),
+    avatarUrl: avatarFor(r.role, r.avatar_url),
     role: r.role,
     status: r.status,
     linkedinUrl: opt(r.linkedin_url),

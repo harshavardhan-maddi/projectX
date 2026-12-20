@@ -184,6 +184,9 @@ authRouter.patch(
   '/me',
   requireAuth,
   ah(async (req, res) => {
+    if ('avatarUrl' in (req.body ?? {}) && req.user!.role !== 'student') {
+      return res.status(403).json({ error: 'Only innovators can change their avatar. This account uses the logo of its login type.' });
+    }
     const sets: string[] = [];
     const params: unknown[] = [];
     for (const [key, column] of Object.entries(PROFILE_FIELDS)) {

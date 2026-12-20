@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- ProjectX administrator: brand red tile with a shield -->
+  <rect width="120" height="120" rx="26" fill="#C94A4A" />
+  <path d="M60 24 L88 35 V58 C88 76 76 89 60 96 C44 89 32 76 32 58 V35 Z"
+        fill="#F6CFCF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" />
+  <path d="M47 60 L56 69 L74 50" stroke="#C94A4A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

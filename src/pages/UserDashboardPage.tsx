@@ -672,12 +672,26 @@ export const UserDashboardPage: React.FC = () => {
                   <label className="block font-bold uppercase tracking-wider text-soil-700 mb-1">
                     Profile Avatar URL
                   </label>
-                  <input
-                    type="url"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    className="w-full bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
-                  />
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-soil-200 border border-soil-300 shrink-0">
+                      {avatarUrl.trim() && (
+                        <img
+                          src={avatarUrl.trim()}
+                          alt="Avatar preview"
+                          className="w-full h-full object-cover"
+                          onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+                          onLoad={(e) => (e.currentTarget.style.visibility = 'visible')}
+                        />
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      placeholder="https://… link to your photo"
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                      className="w-full bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
+                    />
+                  </div>
                 </div>
 
                 <div>

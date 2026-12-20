@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- Department login: warm tile with a graduation cap -->
+  <rect width="120" height="120" rx="26" fill="#B5652E" />
+  <path d="M60 32 L100 50 L60 68 L20 50 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+  <path d="M38 60 V78 C38 84 48 90 60 90 C72 90 82 84 82 78 V60 L60 70 Z" fill="#F6D9C3" />
+  <path d="M96 52 V74" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+  <circle cx="96" cy="78" r="5" fill="#FFFFFF" />
+</svg>

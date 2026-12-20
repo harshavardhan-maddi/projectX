@@ -116,9 +116,9 @@ export const StudentProfilePage: React.FC = () => {
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-soil-950 font-display">
                   {profileUser.name}
                 </h1>
-                {profileUser.role === 'admin' ? (
+                {profileUser.role === 'admin' || profileUser.role === 'college' || profileUser.role === 'department' ? (
                   <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-700 text-sky-200">
-                    Administrator
+                    {profileUser.role === 'admin' ? 'Administrator' : profileUser.role === 'college' ? 'College' : 'Department'}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-soil-100 text-soil-800">

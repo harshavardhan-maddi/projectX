@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- College login: dark tile with a columned building -->
+  <rect width="120" height="120" rx="26" fill="#262626" />
+  <path d="M60 24 L94 42 H26 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+  <g fill="#EEAAAA">
+    <rect x="31" y="48" width="10" height="32" rx="2" />
+    <rect x="47" y="48" width="10" height="32" rx="2" />
+    <rect x="63" y="48" width="10" height="32" rx="2" />
+    <rect x="79" y="48" width="10" height="32" rx="2" />
+  </g>
+  <rect x="26" y="84" width="68" height="10" rx="3" fill="#FFFFFF" />
+</svg>

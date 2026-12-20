@@ -105,7 +105,7 @@ export const StudentProfilePage: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-soil-200 border-2 border-soil-300 shadow-sm shrink-0">
               <img
-                src={profileUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400'}
+                src={profileUser.avatarUrl || '/avatars/innovators/01.svg'}
                 alt={profileUser.name}
                 className="w-full h-full object-cover"
               />

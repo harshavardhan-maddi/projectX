@@ -3,6 +3,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { queryOne, execute, type Row } from '../db.js';
 import { toUser } from '../mappers.js';
+import { defaultInnovatorAvatar, isInnovatorAvatar } from '../../src/types/avatars.js';
 import {
   newId,
   setSessionCookie,
@@ -17,8 +18,6 @@ export const MIN_PASSWORD = 8;
 
 export const authRouter = Router();
 
-const DEFAULT_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80';
 
 const getUserRow = (id: string) => queryOne<Row>('SELECT * FROM users WHERE id = ?', [id]);
 
@@ -131,7 +130,7 @@ authRouter.post(
         rollNumber,
         mobile ?? null,
         "Innovative student explorer building tomorrow's solutions.",
-        DEFAULT_AVATAR,
+        defaultInnovatorAvatar(id),
       ],
     );
 
@@ -186,6 +185,9 @@ authRouter.patch(
   ah(async (req, res) => {
     if ('avatarUrl' in (req.body ?? {}) && req.user!.role !== 'student') {
       return res.status(403).json({ error: 'Only innovators can change their avatar. This account uses the logo of its login type.' });
+    }
+    if ('avatarUrl' in (req.body ?? {}) && !isInnovatorAvatar(req.body.avatarUrl)) {
+      return badRequest(res, 'Please choose one of the avatars shown.');
     }
     const sets: string[] = [];
     const params: unknown[] = [];

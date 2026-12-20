@@ -7,13 +7,15 @@ import type {
   ActivityLog,
 } from '../src/types/index.js';
 import { parseJson, type Row } from './db.js';
+import { defaultInnovatorAvatar, isInnovatorAvatar } from '../src/types/avatars.js';
 
 const iso = (d: unknown) => (d ? new Date(d as string).toISOString() : undefined);
 const opt = <T>(v: T | null | undefined) => (v === null ? undefined : v);
 
 /**
  * Admin, college and department accounts always show the logo of their login
- * type (files in public/avatars). Only innovators choose their own avatar.
+ * type (files in public/avatars). Innovators show the cartoon avatar they picked,
+ * or a stable default from the same set (older photo links are not shown).
  */
 export const ROLE_AVATARS: Record<string, string> = {
   admin: '/avatars/admin.svg',
@@ -21,8 +23,8 @@ export const ROLE_AVATARS: Record<string, string> = {
   department: '/avatars/department.svg',
 };
 
-export const avatarFor = (role: string, avatarUrl: unknown): string | undefined =>
-  ROLE_AVATARS[role] ?? (avatarUrl ? String(avatarUrl) : undefined);
+export const avatarFor = (role: string, avatarUrl: unknown, userId: string): string =>
+  ROLE_AVATARS[role] ?? (isInnovatorAvatar(avatarUrl) ? avatarUrl : defaultInnovatorAvatar(String(userId)));
 
 /** Full user record — only ever sent to the user themselves or to admins. */
 export function toUser(r: Row): User {
@@ -38,7 +40,7 @@ export function toUser(r: Row): User {
     department: r.department,
     mobile: opt(r.mobile),
     bio: opt(r.bio),
-    avatarUrl: avatarFor(r.role, r.avatar_url),
+    avatarUrl: avatarFor(r.role, r.avatar_url, r.id),
     role: r.role,
     status: r.status,
     linkedinUrl: opt(r.linkedin_url),
@@ -104,7 +106,7 @@ export function toProject(r: Row, viewer?: { id: string; role: string }): Projec
     publisherName: r.publisher_name,
     publisherCollege: r.publisher_college,
     publisherDepartment: r.publisher_department,
-    publisherAvatar: opt(r.publisher_avatar),
+    publisherAvatar: avatarFor('student', r.publisher_avatar, r.publisher_id),
     teamMembers: parseJson(r.team_members, undefined),
     status: r.status,
     featured: Boolean(r.featured),
@@ -149,7 +151,7 @@ export function toRecommendation(r: Row): Recommendation {
     senderName: r.sender_name,
     senderCollege: r.sender_college,
     senderDepartment: r.sender_department,
-    senderAvatar: opt(r.sender_avatar),
+    senderAvatar: avatarFor('student', r.sender_avatar, r.sender_id),
     subject: r.subject,
     content: r.content,
     category: r.category,

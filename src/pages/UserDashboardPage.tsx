@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate, Navigate } from 'react-router-dom';
+import { INNOVATOR_AVATARS } from '../types/avatars';
 import { 
   LayoutDashboard, 
   Layers, 
@@ -61,7 +62,9 @@ export const UserDashboardPage: React.FC = () => {
   const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedinUrl || '');
   const [githubUrl, setGithubUrl] = useState(user?.githubUrl || '');
   const [portfolioUrl, setPortfolioUrl] = useState(user?.portfolioUrl || '');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
+  const [avatarUrl, setAvatarUrl] = useState(
+    user?.avatarUrl && INNOVATOR_AVATARS.includes(user.avatarUrl) ? user.avatarUrl : INNOVATOR_AVATARS[0],
+  );
 
   // Privacy Settings Form States
   const [showEmail, setShowEmail] = useState(user?.privacySettings.showEmail ?? true);
@@ -110,7 +113,7 @@ export const UserDashboardPage: React.FC = () => {
       linkedinUrl: linkedinUrl.trim(),
       githubUrl: githubUrl.trim(),
       portfolioUrl: portfolioUrl.trim(),
-      avatarUrl: avatarUrl.trim(),
+      avatarUrl,
     });
     alert(result.success ? "Profile information saved successfully!" : result.error || "Failed to save profile");
   };
@@ -153,7 +156,7 @@ export const UserDashboardPage: React.FC = () => {
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl overflow-hidden bg-soil-200 border-2 border-soil-300 shrink-0">
             <img
-              src={user.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'}
+              src={user.avatarUrl || '/avatars/innovators/01.svg'}
               alt={user.name}
               className="w-full h-full object-cover"
             />
@@ -668,31 +671,46 @@ export const UserDashboardPage: React.FC = () => {
               </h2>
 
               <form onSubmit={handleProfileSave} className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-bold uppercase tracking-wider text-soil-700 mb-1">
-                    Profile Avatar URL
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-soil-200 border border-soil-300 shrink-0">
-                      {avatarUrl.trim() && (
-                        <img
-                          src={avatarUrl.trim()}
-                          alt="Avatar preview"
-                          className="w-full h-full object-cover"
-                          onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-                          onLoad={(e) => (e.currentTarget.style.visibility = 'visible')}
-                        />
-                      )}
-                    </div>
-                    <input
-                      type="url"
-                      placeholder="https://… link to your photo"
-                      value={avatarUrl}
-                      onChange={(e) => setAvatarUrl(e.target.value)}
-                      className="w-full bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
+                <fieldset>
+                  <legend className="block font-bold uppercase tracking-wider text-soil-700 mb-2">
+                    Choose your avatar
+                  </legend>
+                  <div className="flex flex-col sm:flex-row gap-4 sm:items-start">
+                    <img
+                      src={avatarUrl}
+                      alt="Your selected avatar"
+                      className="w-20 h-20 rounded-2xl border-2 border-sky-500 shadow-sm shrink-0"
                     />
+                    <div role="radiogroup" aria-label="Avatars" className="grid grid-cols-6 sm:grid-cols-8 gap-2 flex-1">
+                      {INNOVATOR_AVATARS.map((src, i) => {
+                        const selected = src === avatarUrl;
+                        return (
+                          <button
+                            key={src}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            aria-label={`Avatar ${i + 1}`}
+                            onClick={() => setAvatarUrl(src)}
+                            className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all ${
+                              selected
+                                ? 'border-sky-500 ring-2 ring-sky-200 scale-105'
+                                : 'border-transparent hover:border-soil-300 hover:scale-105'
+                            }`}
+                          >
+                            <img src={src} alt="" loading="lazy" className="w-full h-full" />
+                            {selected && (
+                              <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-sky-600 text-white text-[10px] leading-4 font-bold">
+                                ✓
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                  <p className="text-[11px] text-soil-500 mt-2">Pick one, then press Save Profile Changes below.</p>
+                </fieldset>
 
                 <div>
                   <label className="block font-bold uppercase tracking-wider text-soil-700 mb-1">

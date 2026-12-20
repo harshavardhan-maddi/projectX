@@ -1,4 +1,4 @@
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 type AuthMode = 'login' | 'signup';
@@ -32,6 +32,39 @@ export const AuthShell: React.FC<AuthShellProps> = ({ mode, redirectUrl, hideBra
   const navigate = useNavigate();
   const [isSignup, setIsSignup] = useState(mode === 'signup');
 
+  const isLogin = mode === 'login';
+
+  // Login on mobile: the page is exactly one screen tall, so stop the document
+  // from scrolling or rubber-banding up and down while it is mounted.
+  useEffect(() => {
+    if (!isLogin) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+    const apply = () => {
+      const lock = mq.matches;
+      html.style.overflow = lock ? 'hidden' : prev.htmlOverflow;
+      body.style.overflow = lock ? 'hidden' : prev.bodyOverflow;
+      html.style.overscrollBehavior = lock ? 'none' : prev.htmlOverscroll;
+      body.style.overscrollBehavior = lock ? 'none' : prev.bodyOverscroll;
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => {
+      mq.removeEventListener('change', apply);
+      html.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, [isLogin]);
+
   const switchTo = (target: AuthMode) => {
     if (target === mode) return;
     setIsSignup(target === 'signup');
@@ -40,7 +73,11 @@ export const AuthShell: React.FC<AuthShellProps> = ({ mode, redirectUrl, hideBra
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-soil-900">
+    <div
+      className={`relative w-full overflow-x-hidden bg-soil-900 ${
+        isLogin ? 'h-dvh overflow-hidden overscroll-none lg:h-auto lg:min-h-screen lg:overflow-visible' : 'min-h-screen'
+      }`}
+    >
       {/* Mobile: photo fills the screen */}
       <div
         aria-hidden
@@ -77,7 +114,13 @@ export const AuthShell: React.FC<AuthShellProps> = ({ mode, redirectUrl, hideBra
       </Link>
 
       {/* Card */}
-      <div className="relative z-10 min-h-screen flex items-end justify-center px-3 pt-[34vh] pb-6 sm:px-6 lg:items-center lg:justify-end lg:pt-10 lg:pb-10 lg:pr-[3.5vw]">
+      <div
+        className={`relative z-10 flex items-end justify-center px-3 sm:px-6 lg:min-h-screen lg:items-center ${
+          isLogin
+            ? 'h-dvh pt-20 pb-[max(1rem,env(safe-area-inset-bottom))] lg:h-auto'
+            : 'min-h-screen pt-[34vh] pb-6'
+        } lg:justify-end lg:pt-10 lg:pb-10 lg:pr-[3.5vw]`}
+      >
         <div
           className={`w-full ${mode === 'signup' ? 'max-w-[34rem] lg:w-[38vw]' : 'max-w-[26rem] lg:max-w-[32rem] lg:w-[34vw]'} lg:min-w-[24rem] rounded-[2rem] border border-white/60 bg-white/70 backdrop-blur-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden`}
         >
@@ -111,15 +154,19 @@ export const AuthShell: React.FC<AuthShellProps> = ({ mode, redirectUrl, hideBra
             </button>
           </div>
 
-          <div className="px-6 sm:px-9 pt-6 pb-7">
+          <div className={`px-6 sm:px-9 ${isLogin ? 'pt-5 pb-6 [@media(max-height:700px)]:pt-4 [@media(max-height:700px)]:pb-4 lg:pt-6 lg:pb-7' : 'pt-6 pb-7'}`}>
             {!hideBrand && (
-              <div className="flex flex-col items-center text-center mb-5">
-                <img src="/logo.svg" alt="ProjectX" className="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-md" />
-                <Wordmark className="text-3xl sm:text-[2.1rem] leading-tight mt-2" />
+              <div className={`flex flex-col items-center text-center ${isLogin ? 'mb-4 lg:mb-5' : 'mb-5'}`}>
+                <img
+                  src="/logo.svg"
+                  alt="ProjectX"
+                  className={`w-16 h-16 sm:w-20 sm:h-20 drop-shadow-md ${isLogin ? '[@media(max-height:760px)]:hidden lg:!block' : ''}`}
+                />
+                <Wordmark className={`text-3xl sm:text-[2.1rem] leading-tight ${isLogin ? 'mt-2 [@media(max-height:760px)]:mt-0 lg:!mt-2' : 'mt-2'}`} />
                 <span className="font-display font-extrabold text-xl sm:text-2xl text-soil-950 tracking-tight leading-tight">
                   INNOVATIONS HUB
                 </span>
-                <p className="text-sm text-soil-700 mt-1.5 max-w-xs">
+                <p className={`text-sm text-soil-700 mt-1.5 max-w-xs ${isLogin ? '[@media(max-height:620px)]:hidden lg:!block' : ''}`}>
                   Where Curious Minds Create, Collaborate &amp; Evolve!
                 </p>
               </div>

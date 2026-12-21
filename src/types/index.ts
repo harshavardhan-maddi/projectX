@@ -68,6 +68,23 @@ export interface TeamMember {
   userId?: string; // If registered on platform
 }
 
+/**
+ * Everything an innovator fills in when publishing or editing an innovation.
+ * description is stored as the project's short (card) and detailed description.
+ */
+export interface ProjectInput {
+  title: string;
+  category: ProjectCategory;
+  description: string;
+  problemStatement: string;
+  proposedSolution: string;
+  githubUrl?: string;
+  /** The deployed / live address */
+  liveUrl?: string;
+  tools: string[];
+  technologies: string[];
+}
+
 export interface Project {
   id: string;
   title: string;

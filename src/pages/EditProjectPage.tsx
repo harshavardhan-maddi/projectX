@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ProjectForm } from '../components/project/ProjectForm';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 
@@ -20,16 +21,6 @@ export const EditProjectPage: React.FC = () => {
     }
   }, [project, user, isAdmin, navigate]);
 
-  const [title, setTitle] = useState(project?.title ?? '');
-  const [shortDescription, setShortDescription] = useState(project?.shortDescription ?? '');
-  const [detailedDescription, setDetailedDescription] = useState(project?.detailedDescription ?? '');
-  const [category, setCategory] = useState(project?.category ?? '');
-  const [problemStatement, setProblemStatement] = useState(project?.problemStatement ?? '');
-  const [proposedSolution, setProposedSolution] = useState(project?.proposedSolution ?? '');
-  const [githubUrl, setGithubUrl] = useState(project?.githubUrl || '');
-  const [liveUrl, setLiveUrl] = useState(project?.liveUrl || '');
-  const [installationInstructions, setInstallationInstructions] = useState(project?.installationInstructions || '');
-
   if (!project) {
     return (
       <div className="max-w-md mx-auto p-12 text-center text-soil-700">
@@ -37,28 +28,6 @@ export const EditProjectPage: React.FC = () => {
       </div>
     );
   }
-
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await updateProject({
-        ...project,
-        title: title.trim(),
-        shortDescription: shortDescription.trim(),
-        detailedDescription: detailedDescription.trim(),
-        category,
-        problemStatement: problemStatement.trim(),
-        proposedSolution: proposedSolution.trim(),
-        githubUrl: githubUrl.trim() || undefined,
-        liveUrl: liveUrl.trim() || undefined,
-        installationInstructions: installationInstructions.trim() || undefined,
-      });
-      alert("Project updated successfully!");
-      navigate(`/project/${project.id}`);
-    } catch (err: any) {
-      alert(err.message || "Failed to update project");
-    }
-  };
 
   const handleDelete = async () => {
     if (confirm("Are you sure you want to delete this project? This cannot be undone.")) {
@@ -93,128 +62,30 @@ export const EditProjectPage: React.FC = () => {
         </button>
       </div>
 
-      <form onSubmit={handleUpdate} className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 space-y-5 shadow-subtle">
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Project Title
-          </label>
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Category
-          </label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as any)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 font-medium"
-          >
-            {categories.map((cat, idx) => (
-              <option key={idx} value={cat}>{cat}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Short Description
-          </label>
-          <textarea
-            rows={2}
-            required
-            value={shortDescription}
-            onChange={(e) => setShortDescription(e.target.value)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 resize-none leading-relaxed"
-          ></textarea>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Problem Statement
-          </label>
-          <textarea
-            rows={3}
-            required
-            value={problemStatement}
-            onChange={(e) => setProblemStatement(e.target.value)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 resize-none leading-relaxed"
-          ></textarea>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Proposed Solution
-          </label>
-          <textarea
-            rows={3}
-            required
-            value={proposedSolution}
-            onChange={(e) => setProposedSolution(e.target.value)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 resize-none leading-relaxed"
-          ></textarea>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-            Detailed Implementation
-          </label>
-          <textarea
-            rows={5}
-            value={detailedDescription}
-            onChange={(e) => setDetailedDescription(e.target.value)}
-            className="w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 resize-none leading-relaxed"
-          ></textarea>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-              GitHub URL
-            </label>
-            <input
-              type="url"
-              value={githubUrl}
-              onChange={(e) => setGithubUrl(e.target.value)}
-              className="w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-soil-700 mb-1">
-              Live URL
-            </label>
-            <input
-              type="url"
-              value={liveUrl}
-              onChange={(e) => setLiveUrl(e.target.value)}
-              className="w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-soil-100">
-          <Link
-            to={`/project/${project.id}`}
-            className="px-4 py-2 text-xs font-semibold text-soil-700 hover:bg-soil-100 rounded-lg"
-          >
+      <ProjectForm
+        initial={{
+          title: project.title,
+          category: project.category,
+          description: project.shortDescription,
+          problemStatement: project.problemStatement,
+          proposedSolution: project.proposedSolution,
+          githubUrl: project.githubUrl ?? '',
+          liveUrl: project.liveUrl ?? '',
+          tools: project.tools ?? [],
+          technologies: project.technologies ?? [],
+        }}
+        categories={categories}
+        submitLabel="Save Changes"
+        onSubmit={async (values) => {
+          await updateProject(project.id, values);
+          navigate(`/project/${project.id}`);
+        }}
+        cancel={
+          <Link to={`/project/${project.id}`} className="px-4 py-2.5 text-sm font-semibold text-soil-700 hover:bg-soil-100 rounded-lg">
             Cancel
           </Link>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-lg bg-sky-600 text-cream-100 text-xs font-bold hover:bg-sky-700 shadow-sm"
-          >
-            <Save className="w-3.5 h-3.5 text-sky-300" />
-            <span>Save Changes</span>
-          </button>
-        </div>
-      </form>
+        }
+      />
     </div>
   );
 };

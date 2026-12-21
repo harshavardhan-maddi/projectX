@@ -9,6 +9,7 @@ import type {
   UserPrivacySettings,
   College,
   Department,
+  ProjectInput,
 } from '../types';
 
 export class ApiError extends Error {
@@ -41,10 +42,8 @@ const put = <T>(url: string, body: unknown) => request<T>('PUT', url, body);
 const patch = <T>(url: string, body: unknown = {}) => request<T>('PATCH', url, body);
 const del = <T>(url: string) => request<T>('DELETE', url);
 
-export type NewProject = Omit<
-  Project,
-  'id' | 'likesCount' | 'createdAt' | 'publisherId' | 'publisherName' | 'publisherCollege' | 'publisherDepartment'
->;
+/** What the publish form sends: the innovation's fields, published or saved as a draft */
+export type NewProject = ProjectInput & { status: 'published' | 'draft' };
 
 export interface SignupData {
   name: string;
@@ -95,7 +94,8 @@ export const api = {
   projects: {
     list: () => get<Project[]>('/projects'),
     create: (project: NewProject) => post<Project>('/projects', project),
-    update: (id: string, project: Partial<Project>) => put<Project>(`/projects/${encodeURIComponent(id)}`, project),
+    update: (id: string, changes: Partial<ProjectInput> & { status?: 'published' | 'draft' }) =>
+      put<Project>(`/projects/${encodeURIComponent(id)}`, changes),
     remove: (id: string) => del<{ ok: true }>(`/projects/${encodeURIComponent(id)}`),
     view: (id: string) => post<{ ok: true }>(`/projects/${encodeURIComponent(id)}/view`),
     like: (id: string) => post<{ liked: boolean; totalLikes: number }>(`/projects/${encodeURIComponent(id)}/like`),

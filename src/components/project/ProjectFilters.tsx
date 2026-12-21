@@ -28,7 +28,6 @@ export const ProjectFilters: React.FC<{ stacked?: boolean }> = ({ stacked = fals
     filters.college !== 'All' ||
     filters.department !== 'All' ||
     filters.technology !== 'All' ||
-    filters.projectType !== 'all' ||
     Boolean(filters.searchQuery.trim());
 
   return (
@@ -55,7 +54,7 @@ export const ProjectFilters: React.FC<{ stacked?: boolean }> = ({ stacked = fals
       </div>
 
       {/* Main Filter Dropdowns Grid */}
-      <div className={stacked ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3'}>
+      <div className={stacked ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'}>
         
         {/* 1. Category */}
         <div>
@@ -128,21 +127,6 @@ export const ProjectFilters: React.FC<{ stacked?: boolean }> = ({ stacked = fals
           </select>
         </div>
 
-        {/* 5. Project Type (Individual vs Team) */}
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-soil-600 mb-1">
-            Project Type
-          </label>
-          <select
-            value={filters.projectType}
-            onChange={(e) => setFilter('projectType', e.target.value as any)}
-            className="w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg py-2 px-2.5 text-soil-900 focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium"
-          >
-            <option value="all">Individual & Team</option>
-            <option value="team">Team Projects Only</option>
-            <option value="individual">Individual Projects Only</option>
-          </select>
-        </div>
 
       </div>
 
@@ -179,12 +163,6 @@ export const ProjectFilters: React.FC<{ stacked?: boolean }> = ({ stacked = fals
             </span>
           )}
 
-          {filters.projectType !== 'all' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs bg-soil-100 text-soil-800 font-medium">
-              Type: {filters.projectType === 'team' ? 'Team' : 'Individual'}
-              <button onClick={() => setFilter('projectType', 'all')}><X className="w-3 h-3 hover:text-red-600" /></button>
-            </span>
-          )}
         </div>
       )}
 

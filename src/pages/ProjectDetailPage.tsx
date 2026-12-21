@@ -8,11 +8,7 @@ import {
   ExternalLink, 
   Github, 
   Globe, 
-  FileText, 
-  Video, 
   Cpu, 
-  Users, 
-  User as UserIcon, 
   Calendar, 
   Mail, 
   Phone, 
@@ -20,7 +16,6 @@ import {
   Edit, 
   Trash2, 
   MessageSquarePlus, 
-  CheckCircle2, 
   ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -187,10 +182,6 @@ export const ProjectDetailPage: React.FC = () => {
           <span className="px-3 py-1 text-xs font-bold uppercase tracking-wider bg-soil-100 text-soil-800 rounded-md">
             {project.category}
           </span>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-soil-600 bg-sand-light px-2.5 py-1 rounded-md">
-            {project.isTeamProject ? <Users className="w-3.5 h-3.5" /> : <UserIcon className="w-3.5 h-3.5" />}
-            <span>{project.isTeamProject ? `Team Project (${project.teamMembers?.length || 'Collab'})` : 'Individual Project'}</span>
-          </span>
           {project.featured && (
             <span className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-sky-100 text-sky-800 rounded-md">
               Featured Innovation
@@ -206,7 +197,7 @@ export const ProjectDetailPage: React.FC = () => {
           {project.title}
         </h1>
 
-        <p className="text-base sm:text-lg text-soil-700 leading-relaxed font-normal mb-6">
+        <p className="text-base sm:text-lg text-soil-700 leading-relaxed font-normal mb-6 whitespace-pre-line">
           {project.shortDescription}
         </p>
 
@@ -261,203 +252,55 @@ export const ProjectDetailPage: React.FC = () => {
         {/* Left Column (2 Cols): Comprehensive Technical Breakdown */}
         <div className="lg:col-span-2 space-y-8">
           
-          {/* Screenshots Gallery if available */}
-          {project.screenshots && project.screenshots.length > 0 && (
-            <div className="bg-white border border-soil-200 rounded-2xl p-6 shadow-subtle">
-              <h2 className="text-base font-bold text-soil-900 font-display mb-4">
-                Project Screenshots & Demonstrations
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {project.screenshots.map((img, idx) => (
-                  <div key={idx} className="rounded-xl overflow-hidden border border-soil-200 bg-soil-50 aspect-video">
-                    <img src={img} alt={`${project.title} screenshot ${idx + 1}`} className="w-full h-full object-cover" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* --- SECTION 2: INNOVATION OVERVIEW --- */}
+          {/* Problem & Solution */}
           <div className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 shadow-subtle space-y-6">
             <h2 className="text-xl font-bold text-soil-950 font-display tracking-tight border-b border-soil-100 pb-3">
-              Innovation Architecture & Problem Statement
+              Problem &amp; Solution
             </h2>
-
-            {/* Problem Statement */}
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">
-                Problem Statement
-              </h3>
-              <p className="text-sm text-soil-800 leading-relaxed bg-[#FAFAFA] p-4 rounded-xl border border-soil-200/80">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">Problem Statement</h3>
+              <p className="text-sm text-soil-800 leading-relaxed whitespace-pre-line bg-[#FAFAFA] p-4 rounded-xl border border-soil-200/80">
                 {project.problemStatement}
               </p>
             </div>
-
-            {/* Proposed Solution */}
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">
-                Proposed Solution & Methodology
-              </h3>
-              <p className="text-sm text-soil-800 leading-relaxed">
-                {project.proposedSolution}
-              </p>
-            </div>
-
-            {/* Key Features */}
-            {project.features && project.features.length > 0 && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">
-                  Key Features & Innovation Highlights
-                </h3>
-                <ul className="space-y-2 text-sm text-soil-800">
-                  {project.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Detailed Description */}
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">
-                Detailed Implementation Notes
-              </h3>
-              <p className="text-sm text-soil-700 leading-relaxed whitespace-pre-line">
-                {project.detailedDescription}
-              </p>
-            </div>
-
-            {/* Real World Use Cases */}
-            {project.realWorldUseCases && project.realWorldUseCases.length > 0 && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">
-                  Real-World Use Cases
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  {project.realWorldUseCases.map((uc, idx) => (
-                    <div key={idx} className="p-3 bg-white border border-soil-200 rounded-lg text-soil-800">
-                      • {uc}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Target Audience & Future Improvements */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-soil-100 text-xs">
-              <div>
-                <span className="font-bold uppercase tracking-wider text-soil-500 block mb-1">Target Audience</span>
-                <p className="text-soil-700">{project.targetAudience}</p>
-              </div>
-              {project.futureImprovements && (
-                <div>
-                  <span className="font-bold uppercase tracking-wider text-soil-500 block mb-1">Future Roadmap</span>
-                  <p className="text-soil-700">{project.futureImprovements}</p>
-                </div>
-              )}
+              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">Solution</h3>
+              <p className="text-sm text-soil-800 leading-relaxed whitespace-pre-line">{project.proposedSolution}</p>
             </div>
           </div>
 
-          {/* --- SECTION 3: TECHNICAL INFORMATION --- */}
-          <div className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 shadow-subtle space-y-5">
-            <h2 className="text-xl font-bold text-soil-950 font-display tracking-tight border-b border-soil-100 pb-3">
-              Technical Stack & Components
-            </h2>
-
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">
-                Complete Technology Stack
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {project.technologies.map((tech, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 text-xs font-mono font-medium bg-[#FAFAFA] border border-soil-200 text-soil-900 rounded-md"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Hardware Components if applicable */}
-            {project.hardwareComponents && project.hardwareComponents.length > 0 && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">
-                  Hardware Modules & Microcontrollers
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {project.hardwareComponents.map((hw, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1 text-xs font-mono font-medium bg-amber-50 border border-amber-200 text-amber-900 rounded-md"
-                    >
-                      {hw}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Frameworks & Libraries */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
-              {project.frameworks && project.frameworks.length > 0 && (
+          {/* Technologies & Tools */}
+          {(project.technologies.length > 0 || (project.tools?.length ?? 0) > 0) && (
+            <div className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 shadow-subtle space-y-5">
+              <h2 className="text-xl font-bold text-soil-950 font-display tracking-tight border-b border-soil-100 pb-3">
+                Technologies &amp; Tools
+              </h2>
+              {project.technologies.length > 0 && (
                 <div>
-                  <span className="font-bold uppercase tracking-wider text-soil-500 block mb-1">Frameworks</span>
-                  <p className="font-mono text-soil-800">{project.frameworks.join(', ')}</p>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">Technologies</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {project.technologies.map((tech) => (
+                      <span key={tech} className="px-3 py-1 text-xs font-mono font-medium bg-[#FAFAFA] border border-soil-200 text-soil-900 rounded-md">
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               {project.tools && project.tools.length > 0 && (
                 <div>
-                  <span className="font-bold uppercase tracking-wider text-soil-500 block mb-1">Tools & CAD</span>
-                  <p className="font-mono text-soil-800">{project.tools.join(', ')}</p>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">Used Tools</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {project.tools.map((tool) => (
+                      <span key={tool} className="px-3 py-1 text-xs font-mono font-medium bg-amber-50 border border-amber-200 text-amber-900 rounded-md">
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
-          </div>
-
-          {/* --- SECTION 4: HOW TO USE / DEPLOYMENT --- */}
-          <div className="bg-white border border-soil-200 rounded-2xl p-6 md:p-8 shadow-subtle space-y-5">
-            <h2 className="text-xl font-bold text-soil-950 font-display tracking-tight border-b border-soil-100 pb-3">
-              How It Works & Setup Instructions
-            </h2>
-
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">
-                Execution Workflow
-              </h3>
-              <p className="text-sm text-soil-700 leading-relaxed whitespace-pre-line">
-                {project.howItWorks}
-              </p>
-            </div>
-
-            {project.installationInstructions && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-1.5 font-display">
-                  Installation / Terminal Instructions
-                </h3>
-                <pre className="p-4 bg-[#171717] text-[#D4D4D4] rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">
-                  {project.installationInstructions}
-                </pre>
-              </div>
-            )}
-
-            {project.stepByStepUsage && project.stepByStepUsage.length > 0 && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-soil-500 mb-2 font-display">
-                  Step-by-Step Usage Guide
-                </h3>
-                <ol className="list-decimal list-inside space-y-1.5 text-xs text-soil-800 leading-relaxed">
-                  {project.stepByStepUsage.map((step, idx) => (
-                    <li key={idx} className="pl-1">{step}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
+          )}
 
         </div>
 
@@ -494,77 +337,16 @@ export const ProjectDetailPage: React.FC = () => {
               >
                 <div className="flex items-center gap-2.5">
                   <Globe className="w-4 h-4 text-sky-600" />
-                  <span>Live Deployed Project</span>
+                  <span>Deployed Project</span>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-sky-600 group-hover:translate-x-0.5 transition-transform" />
               </a>
             )}
 
-            {project.documentationUrl && (
-              <a
-                href={project.documentationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between p-3 rounded-xl border border-soil-200 hover:border-soil-400 hover:bg-soil-50 transition-colors text-xs font-semibold text-soil-900 group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-soil-700" />
-                  <span>Documentation</span>
-                </div>
-                <ExternalLink className="w-3.5 h-3.5 text-soil-400 group-hover:translate-x-0.5 transition-transform" />
-              </a>
-            )}
-
-            {project.demoVideoUrl && (
-              <a
-                href={project.demoVideoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between p-3 rounded-xl border border-soil-200 hover:border-soil-400 hover:bg-soil-50 transition-colors text-xs font-semibold text-soil-900 group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Video className="w-4 h-4 text-red-600" />
-                  <span>Demonstration Video</span>
-                </div>
-                <ExternalLink className="w-3.5 h-3.5 text-soil-400 group-hover:translate-x-0.5 transition-transform" />
-              </a>
+            {!project.githubUrl && !project.liveUrl && (
+              <p className="text-xs text-soil-500">No links shared for this innovation.</p>
             )}
           </div>
-
-          {/* --- SECTION 6: DEVELOPMENT TEAM --- */}
-          {project.isTeamProject && project.teamMembers && project.teamMembers.length > 0 && (
-            <div className="bg-white border border-soil-200 rounded-2xl p-6 shadow-subtle space-y-3">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-soil-900 font-display border-b border-soil-100 pb-2 flex items-center justify-between">
-                <span>Development Team</span>
-                <span className="text-xs text-soil-500 font-mono font-normal">
-                  {project.teamMembers.length} members
-                </span>
-              </h3>
-
-              <div className="space-y-2.5">
-                {project.teamMembers.map((member, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-[#FAFAFA] border border-soil-200 text-xs flex items-center justify-between">
-                    <div>
-                      <p className="font-semibold text-soil-900">
-                        {member.name} {member.isLeader && <span className="text-[10px] text-sky-700 font-bold ml-1">(Lead)</span>}
-                      </p>
-                      <p className="text-[11px] text-soil-500">{member.department}</p>
-                    </div>
-                    {member.userId ? (
-                      <Link
-                        to={`/profile/${member.userId}`}
-                        className="text-[10px] text-sky-700 font-semibold hover:underline"
-                      >
-                        Profile →
-                      </Link>
-                    ) : (
-                      <span className="text-[10px] text-soil-400 font-mono">{member.rollNumber}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* --- SECTION 7: PUBLISHER PROFILE INFORMATION --- */}
           <div className="bg-white border border-soil-200 rounded-2xl p-6 shadow-subtle space-y-4">

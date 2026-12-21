@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Heart, Users, User, Calendar, ExternalLink, Bookmark, Cpu } from 'lucide-react';
+import { Heart, Calendar, ExternalLink, Bookmark, Cpu } from 'lucide-react';
 import { Project } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useProjects } from '../../context/ProjectContext';
@@ -77,21 +77,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, viewMode = 'g
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider bg-soil-100 text-soil-800 rounded-md">
               {project.category}
-            </span>
-            
-            {/* Team or Individual Indicator */}
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-soil-600 bg-sand-light/80 px-2 py-0.5 rounded-md">
-              {project.isTeamProject ? (
-                <>
-                  <Users className="w-3 h-3 text-soil-700" />
-                  <span>Team ({project.teamMembers?.length || 'Collab'})</span>
-                </>
-              ) : (
-                <>
-                  <User className="w-3 h-3 text-soil-700" />
-                  <span>Individual</span>
-                </>
-              )}
             </span>
 
             {project.featured && (

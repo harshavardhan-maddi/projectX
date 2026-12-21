@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useMemo } from 'react';
-import { Project, ProjectCategory, FilterOptions, Recommendation, ProjectReport } from '../types';
+import { Project, ProjectCategory, ProjectInput, FilterOptions, Recommendation, ProjectReport } from '../types';
 import { api, type NewProject } from '../services/api';
 import { useAuth } from './AuthContext';
 
@@ -24,7 +24,7 @@ interface ProjectContextType {
   saveProject: (id: string) => Promise<boolean>;
   isSavedByUser: (id: string) => boolean;
   createProject: (project: NewProject) => Promise<Project>;
-  updateProject: (project: Project) => Promise<Project>;
+  updateProject: (id: string, changes: Partial<ProjectInput> & { status?: 'published' | 'draft' }) => Promise<Project>;
   deleteProject: (id: string) => Promise<boolean>;
   submitRecommendation: (rec: {
     projectId: string;
@@ -128,9 +128,9 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
     return created;
   };
 
-  const updateProject = async (project: Project) => {
+  const updateProject = async (id: string, changes: Partial<ProjectInput> & { status?: 'published' | 'draft' }) => {
     if (!user) throw new Error('Authentication required');
-    const updated = await api.projects.update(project.id, project);
+    const updated = await api.projects.update(id, changes);
     replaceProject(updated);
     return updated;
   };

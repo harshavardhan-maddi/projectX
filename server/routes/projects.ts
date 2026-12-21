@@ -30,56 +30,61 @@ const canView = (row: Row, req: Request) =>
 
 const canEdit = (row: Row, req: Request) => req.user?.role === 'admin' || req.user?.id === row.publisher_id;
 
-/** Map the editable project fields from the request body to DB columns. */
-function projectColumns(b: any, { partial }: { partial: boolean }) {
+/**
+ * An innovation has exactly these fields: title, category, description, problem
+ * statement, solution, GitHub URL, deployed URL, tools and technologies. Anything
+ * else in the request is ignored. partial: only the fields present (editing).
+ * Returns the DB columns, or an error message.
+ */
+async function projectColumns(
+  b: any,
+  { partial }: { partial: boolean },
+): Promise<{ cols: Record<string, unknown> } | { error: string }> {
   const cols: Record<string, unknown> = {};
   const has = (k: string) => !partial || k in b;
-  const text = (k: string, col: string, max = 20_000) => has(k) && (cols[col] = str(b[k], max));
-  const optText = (k: string, col: string, max = 20_000) => has(k) && (cols[col] = optStr(b[k], max) ?? null);
-  const list = (k: string, col: string) => has(k) && (cols[col] = toJson(strList(b[k])));
-  const optList = (k: string, col: string) =>
-    has(k) && (cols[col] = Array.isArray(b[k]) ? toJson(strList(b[k])) : null);
 
-  text('title', 'title', 255);
-  text('shortDescription', 'short_description', 2_000);
-  text('detailedDescription', 'detailed_description', 100_000);
-  text('category', 'category', 100);
-  list('technologies', 'technologies');
-  optList('programmingLanguages', 'programming_languages');
-  optList('frameworks', 'frameworks');
-  optList('libraries', 'libraries');
-  optList('tools', 'tools');
-  optList('hardwareComponents', 'hardware_components');
-  text('problemStatement', 'problem_statement');
-  text('proposedSolution', 'proposed_solution');
-  list('features', 'features');
-  list('realWorldUseCases', 'real_world_use_cases');
-  text('targetAudience', 'target_audience', 2_000);
-  optText('futureImprovements', 'future_improvements');
-  text('howItWorks', 'how_it_works', 100_000);
-  optText('installationInstructions', 'installation_instructions', 100_000);
-  optText('setupRequirements', 'setup_requirements');
-  optList('stepByStepUsage', 'step_by_step_usage');
-  optText('githubUrl', 'github_url', 2_000);
-  optText('liveUrl', 'live_url', 2_000);
-  optText('documentationUrl', 'documentation_url', 2_000);
-  optText('demoVideoUrl', 'demo_video_url', 2_000);
-  list('screenshots', 'screenshots');
-  if (has('isTeamProject')) cols.is_team_project = b.isTeamProject ? 1 : 0;
-  if (has('teamMembers')) {
-    const members = Array.isArray(b.teamMembers)
-      ? b.teamMembers.slice(0, 20).map((m: any) => ({
-          name: str(m?.name, 150),
-          rollNumber: str(m?.rollNumber, 100),
-          department: str(m?.department, 150),
-          email: optStr(m?.email, 255),
-          isLeader: Boolean(m?.isLeader),
-          userId: optStr(m?.userId, 64),
-        }))
-      : null;
-    cols.team_members = members ? toJson(members) : null;
+  const required: [string, string, number, string][] = [
+    ['title', 'title', 255, 'Please enter a title.'],
+    ['problemStatement', 'problem_statement', 20_000, 'Please describe the problem statement.'],
+    ['proposedSolution', 'proposed_solution', 20_000, 'Please describe your solution.'],
+  ];
+  for (const [key, col, max, message] of required) {
+    if (!has(key)) continue;
+    const value = str(b[key], max);
+    if (!value) return { error: message };
+    cols[col] = value;
   }
-  return cols;
+
+  if (has('description')) {
+    const description = str(b.description, 20_000);
+    if (!description) return { error: 'Please enter a description.' };
+    cols.short_description = description;
+    cols.detailed_description = description;
+  }
+
+  if (has('category')) {
+    const category = str(b.category, 100);
+    if (!category || !(await queryOne('SELECT name FROM categories WHERE name = ?', [category]))) {
+      return { error: 'Please choose a category from the list.' };
+    }
+    cols.category = category;
+  }
+
+  for (const [key, col, label] of [
+    ['githubUrl', 'github_url', 'GitHub URL'],
+    ['liveUrl', 'live_url', 'Deployed URL'],
+  ] as const) {
+    if (!has(key)) continue;
+    const url = optStr(b[key], 2_000);
+    // Links are shown to everyone: only real web addresses (no javascript: etc.)
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) return { error: `${label} must start with http:// or https://` };
+    cols[col] = url ?? null;
+  }
+
+  if (has('tools')) cols.tools = toJson(strList(b.tools, 50).map((t) => t.slice(0, 100)));
+  if (has('technologies')) cols.technologies = toJson(strList(b.technologies, 50).map((t) => t.slice(0, 100)));
+
+  return { cols };
 }
 
 // ---- Read --------------------------------------------------------------------
@@ -174,15 +179,18 @@ projectsRouter.post(
   '/',
   requireStudent,
   ah(async (req, res) => {
-    const cols = projectColumns(req.body ?? {}, { partial: false });
-    if (!cols.title || !cols.short_description || !cols.problem_statement || !cols.proposed_solution) {
-      return badRequest(res, 'Please fill in the project title, short description, and problem/solution statement.');
-    }
-    if (!cols.category) return badRequest(res, 'Please choose a category.');
-    // Fall back to sensible defaults for optional long-form fields
-    cols.detailed_description ||= cols.short_description;
-    cols.how_it_works ||= cols.proposed_solution;
-    cols.target_audience ||= 'College students and engineering researchers.';
+    const result = await projectColumns(req.body ?? {}, { partial: false });
+    if ('error' in result) return badRequest(res, result.error);
+    // Columns from the earlier, longer form that the table still requires
+    const cols: Record<string, unknown> = {
+      ...result.cols,
+      features: '[]',
+      real_world_use_cases: '[]',
+      target_audience: '',
+      how_it_works: '',
+      screenshots: '[]',
+      is_team_project: 0,
+    };
 
     const status = req.body.status === 'draft' ? 'draft' : 'published';
     const id = newId('proj');
@@ -205,8 +213,9 @@ projectsRouter.put(
     if (!found) return res.status(404).json({ error: 'Project not found' });
     if (!canEdit(found.row, req)) return res.status(403).json({ error: 'You can only edit your own projects.' });
 
-    const cols = projectColumns(req.body ?? {}, { partial: true });
-    if ('title' in cols && !cols.title) return badRequest(res, 'Title cannot be empty.');
+    const result = await projectColumns(req.body ?? {}, { partial: true });
+    if ('error' in result) return badRequest(res, result.error);
+    const cols = result.cols;
     // Owners may switch between draft and published; other statuses are admin-only
     if ('status' in (req.body ?? {})) {
       const s = req.body.status;

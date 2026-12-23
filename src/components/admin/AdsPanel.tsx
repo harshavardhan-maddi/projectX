@@ -4,6 +4,49 @@ import { api, type AdInput } from '../../services/api';
 import type { Advertisement, AdType, AdTheme, AdPlacement } from '../../types';
 import { AdView, AD_THEMES } from '../ads/AdSlot';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { driveFileId, isDriveFolder, pictureSrc } from '../../types/media';
+
+/** Tries to load the picture link and says whether it works (Drive links included) */
+const PictureCheck: React.FC<{ url: string }> = ({ url }) => {
+  const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+  const trimmed = url.trim();
+  const folder = isDriveFolder(trimmed);
+  const drive = !!driveFileId(trimmed);
+
+  useEffect(() => {
+    if (!/^https?:\/\/\S+$/.test(trimmed) || folder) return setState('idle');
+    setState('loading');
+    const img = new Image();
+    // Wait a moment so typing doesn't fire a request per key
+    const t = setTimeout(() => {
+      img.onload = () => setState('ok');
+      img.onerror = () => setState('error');
+      img.src = pictureSrc(trimmed)!;
+    }, 400);
+    return () => {
+      clearTimeout(t);
+      img.onload = img.onerror = null;
+    };
+  }, [trimmed, folder]);
+
+  if (folder) {
+    return <p className="text-[11px] text-red-600 mt-1">That is a Drive folder. Open the picture itself in Drive and copy its link.</p>;
+  }
+  if (state === 'loading') return <p className="text-[11px] text-soil-500 mt-1">Checking the picture…</p>;
+  if (state === 'ok') {
+    return <p className="text-[11px] text-emerald-700 mt-1">✓ Picture found{drive ? ' (Google Drive)' : ''}.</p>;
+  }
+  if (state === 'error') {
+    return (
+      <p className="text-[11px] text-red-600 mt-1">
+        {drive
+          ? 'This Drive picture cannot be opened. In Drive, choose Share → General access → "Anyone with the link", then try again.'
+          : 'This picture cannot be loaded. Check that the link opens the picture itself.'}
+      </p>
+    );
+  }
+  return null;
+};
 
 const inputCls = 'w-full text-xs bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 placeholder-soil-400';
 const labelCls = 'block text-[11px] font-bold uppercase tracking-wider text-soil-600 mb-1';
@@ -246,14 +289,19 @@ export const AdsPanel: React.FC = () => {
                   Video link * (.mp4 or .webm)
                 </label>
                 <input id="ad-video" type="url" value={form.videoUrl ?? ''} onChange={(e) => set('videoUrl', e.target.value)} className={inputCls} placeholder="https://…/promo.mp4" />
+                <p className="text-[10px] text-soil-500 mt-1">A direct video file link. Google Drive videos cannot play inside an ad.</p>
               </div>
             )}
             <div>
               <label htmlFor="ad-image" className={labelCls}>
                 {form.type === 'video' ? 'Cover picture link (optional)' : 'Picture link *'}
               </label>
-              <input id="ad-image" type="url" value={form.imageUrl ?? ''} onChange={(e) => set('imageUrl', e.target.value)} className={inputCls} placeholder="https://…/banner.jpg" />
-              {form.type === 'image' && <p className="text-[10px] text-soil-500 mt-1">Best size: wide, about 1500 × 300 pixels.</p>}
+              <input id="ad-image" type="url" value={form.imageUrl ?? ''} onChange={(e) => set('imageUrl', e.target.value)} className={inputCls} placeholder="https://…/banner.jpg or a Google Drive link" />
+              <p className="text-[10px] text-soil-500 mt-1">
+                A direct picture link, or a Google Drive link to a picture shared as “Anyone with the link”.
+                {form.type === 'image' && ' Best size: wide, about 1500 × 300 pixels.'}
+              </p>
+              {form.imageUrl?.trim() && <PictureCheck url={form.imageUrl} />}
             </div>
           </div>
         )}

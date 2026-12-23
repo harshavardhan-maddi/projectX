@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { api } from '../../services/api';
 import type { Advertisement, AdTheme } from '../../types';
+import { pictureSrc } from '../../types/media';
 
 export const AD_THEMES: Record<AdTheme, { label: string; bg: string; button: string }> = {
   red: { label: 'Red', bg: 'bg-gradient-to-r from-rose-600 to-red-500', button: 'bg-white text-rose-700' },
@@ -42,7 +43,7 @@ export const AdView: React.FC<{ ad: Advertisement; onOpen?: () => void; classNam
     return (
       <button type="button" onClick={onOpen} aria-label={label} className={`${shell} bg-soil-100`}>
         <AdTag />
-        <img src={ad.imageUrl} alt={ad.title} className="w-full aspect-[3/1] sm:aspect-[5/1] object-cover" />
+        <img src={pictureSrc(ad.imageUrl)} alt={ad.title} className="w-full aspect-[3/1] sm:aspect-[5/1] object-cover" />
       </button>
     );
   }
@@ -53,7 +54,7 @@ export const AdView: React.FC<{ ad: Advertisement; onOpen?: () => void; classNam
         <AdTag />
         <video
           src={ad.videoUrl}
-          poster={ad.imageUrl}
+          poster={pictureSrc(ad.imageUrl)}
           autoPlay
           muted
           loop
@@ -77,7 +78,7 @@ export const AdView: React.FC<{ ad: Advertisement; onOpen?: () => void; classNam
         <AdTag light />
         {/* The text sets the height; the picture fills its side */}
         <div className="relative w-28 sm:w-44 shrink-0 bg-soil-100">
-          <img src={ad.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={pictureSrc(ad.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" />
         </div>
         <div className="flex-1 min-w-0 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <div className="min-w-0 flex-1 pr-6">

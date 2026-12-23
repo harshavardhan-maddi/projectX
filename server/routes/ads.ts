@@ -3,6 +3,7 @@ import { query, queryOne, execute, type Row } from '../db.js';
 import { newId, requireAdmin, logActivity } from '../auth.js';
 import { ah, badRequest, str, optStr, rateLimit } from '../http.js';
 import type { Advertisement } from '../../src/types/index.js';
+import { driveFileId, isDriveFolder } from '../../src/types/media.js';
 
 const TYPES = ['image', 'text', 'card', 'video'] as const;
 const THEMES = ['red', 'blue', 'green', 'amber', 'purple', 'dark'] as const;
@@ -61,6 +62,14 @@ export function adColumns(b: any): { cols: Record<string, unknown> } | { error: 
     ['Video', videoUrl],
   ] as const) {
     if (url && !isLink(url)) return { error: `${label} link must start with https:// (or / for a file on this site).` };
+  }
+  if (isDriveFolder(imageUrl)) {
+    return { error: 'That picture link is a Google Drive folder. Open the picture itself in Drive and copy its link.' };
+  }
+  if (videoUrl && (driveFileId(videoUrl) || isDriveFolder(videoUrl))) {
+    return {
+      error: 'Google Drive videos cannot play inside the ad. Use a direct .mp4 or .webm link, or make it a picture ad.',
+    };
   }
 
   const date = (v: unknown, label: string): Date | null | { error: string } => {

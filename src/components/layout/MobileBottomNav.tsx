@@ -1,11 +1,15 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Bookmark, Plus, Bell, User } from 'lucide-react';
+import { Home, Bookmark, Plus, Bell, User, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 
 export const MobileBottomNav: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isStudent } = useAuth();
+  // Innovators get their circle here; Saved stays in the avatar menu
+  const second = isStudent
+    ? { to: '/circle', label: 'Circle', Icon: Users }
+    : { to: '/saved', label: 'Saved', Icon: Bookmark };
   const { unreadCount } = useNotifications();
   const location = useLocation();
 
@@ -38,9 +42,9 @@ export const MobileBottomNav: React.FC = () => {
           )}
         </NavLink>
 
-        {/* 2. Saved */}
+        {/* 2. Circle (innovators) or Saved */}
         <NavLink
-          to="/saved"
+          to={second.to}
           className={({ isActive }) =>
             `flex flex-col items-center justify-center py-1.5 transition-colors relative ${
               isActive ? 'text-soil-900 font-bold' : 'text-soil-500 hover:text-soil-700 font-medium'
@@ -49,8 +53,8 @@ export const MobileBottomNav: React.FC = () => {
         >
           {({ isActive }) => (
             <>
-              <Bookmark className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.5 : 1.8} />
-              <span className="text-[10px] tracking-tight">Saved</span>
+              <second.Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.5 : 1.8} />
+              <span className="text-[10px] tracking-tight">{second.label}</span>
               {isActive && (
                 <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-sky-700" />
               )}

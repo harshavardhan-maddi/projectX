@@ -11,6 +11,10 @@ import type {
   Department,
   ProjectInput,
   Advertisement,
+  ConnectionStatus,
+  ConnectionsOverview,
+  ProjectComment,
+  UserSummary,
 } from '../types';
 
 export class ApiError extends Error {
@@ -108,6 +112,25 @@ export const api = {
       post<Recommendation>(`/projects/${encodeURIComponent(id)}/recommendations`, rec),
     report: (id: string, report: { reason: string; details: string }) =>
       post<ProjectReport>(`/projects/${encodeURIComponent(id)}/reports`, report),
+    comments: (id: string) => get<ProjectComment[]>(`/projects/${encodeURIComponent(id)}/comments`),
+    addComment: (id: string, body: string) =>
+      post<ProjectComment>(`/projects/${encodeURIComponent(id)}/comments`, { body }),
+    removeComment: (id: string, commentId: string) =>
+      del<{ ok: true }>(`/projects/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`),
+    /** Send an innovation to all my connections */
+    shareWithCircle: (id: string) => post<{ sharedWith: number }>(`/projects/${encodeURIComponent(id)}/share-circle`),
+  },
+
+  connections: {
+    overview: () => get<ConnectionsOverview>('/connections'),
+    suggestions: () => get<UserSummary[]>('/connections/suggestions'),
+    feed: () => get<Project[]>('/connections/feed'),
+    status: (userId: string) =>
+      get<{ status: ConnectionStatus; connectionCount: number }>(`/connections/status/${encodeURIComponent(userId)}`),
+    request: (userId: string) => post<{ status: ConnectionStatus }>(`/connections/${encodeURIComponent(userId)}`),
+    accept: (userId: string) => post<{ status: ConnectionStatus }>(`/connections/${encodeURIComponent(userId)}/accept`),
+    /** Decline a request, cancel mine, or remove a connection */
+    remove: (userId: string) => del<{ status: ConnectionStatus }>(`/connections/${encodeURIComponent(userId)}`),
   },
 
   me: {

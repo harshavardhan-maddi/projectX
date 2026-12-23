@@ -132,6 +132,7 @@ export interface Project {
   status: 'published' | 'draft' | 'under_review' | 'rejected';
   featured?: boolean;
   likesCount: number;
+  commentsCount?: number;
   recommendationsCount?: number; // Only visible to owner / admin
   viewsCount?: number;
   createdAt: string;
@@ -174,7 +175,7 @@ export interface Notification {
   userId: string;
   title: string;
   message: string;
-  type: 'like' | 'recommendation' | 'moderation' | 'announcement' | 'system';
+  type: 'like' | 'recommendation' | 'moderation' | 'announcement' | 'system' | 'comment' | 'connection' | 'share';
   link?: string;
   read: boolean;
   createdAt: string;
@@ -240,3 +241,29 @@ export interface Advertisement {
   createdAt?: string;
 }
 
+/** The public basics of an innovator, for connection lists */
+export interface UserSummary {
+  id: string;
+  name: string;
+  college: string;
+  department: string;
+  avatarUrl?: string;
+}
+
+export type ConnectionStatus = 'none' | 'pending_sent' | 'pending_received' | 'connected';
+
+export interface ConnectionsOverview {
+  connections: (UserSummary & { since: string })[];
+  incoming: (UserSummary & { requestedAt: string })[];
+  outgoing: (UserSummary & { requestedAt: string })[];
+}
+
+export interface ProjectComment {
+  id: string;
+  projectId: string;
+  body: string;
+  createdAt: string;
+  author: UserSummary & { role: User['role'] };
+  /** The viewer may delete it (its author, the project owner or an admin) */
+  canDelete: boolean;
+}

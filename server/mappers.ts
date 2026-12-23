@@ -111,6 +111,7 @@ export function toProject(r: Row, viewer?: { id: string; role: string }): Projec
     status: r.status,
     featured: Boolean(r.featured),
     likesCount: Number(r.likes_count) || 0,
+    commentsCount: Number(r.comments_count) || 0,
     recommendationsCount: canSeePrivate ? Number(r.recommendations_count) || 0 : undefined,
     viewsCount: Number(r.views_count) || 0,
     createdAt: iso(r.created_at)!,
@@ -127,7 +128,8 @@ export const PROJECT_SELECT = `
          u.college_id    AS publisher_college_id,
          u.department_id AS publisher_department_id,
          (SELECT COUNT(*) FROM likes l WHERE l.project_id = p.id)            AS likes_count,
-         (SELECT COUNT(*) FROM recommendations r WHERE r.project_id = p.id)  AS recommendations_count
+         (SELECT COUNT(*) FROM recommendations r WHERE r.project_id = p.id)  AS recommendations_count,
+         (SELECT COUNT(*) FROM comments c WHERE c.project_id = p.id)         AS comments_count
   FROM projects p
   JOIN users u ON u.id = p.publisher_id
 `;

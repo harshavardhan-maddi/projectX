@@ -16,7 +16,8 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { api } from '../services/api';
-import { User } from '../types';
+import { User, ConnectionStatus } from '../types';
+import { ConnectButton } from '../components/social/ConnectButton';
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
 import { ProjectCard } from '../components/project/ProjectCard';
@@ -24,11 +25,25 @@ import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 
 export const StudentProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, isStudent } = useAuth();
   const { projects } = useProjects();
 
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [connection, setConnection] = useState<{ status: ConnectionStatus; connectionCount: number } | null>(null);
+
+  // Where I stand with this innovator, and how many connections they have (innovators only)
+  useEffect(() => {
+    if (!id || !isStudent) return setConnection(null);
+    let cancelled = false;
+    api.connections
+      .status(id)
+      .then((c) => !cancelled && setConnection(c))
+      .catch(() => !cancelled && setConnection(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isStudent]);
 
   useEffect(() => {
     if (!id) return;
@@ -137,6 +152,25 @@ export const StudentProfilePage: React.FC = () => {
                 <span>{profileUser.department}</span>
               </p>
 
+              {!isSelf && profileUser.role === 'student' && connection && (
+                <div className="mt-3">
+                  <ConnectButton
+                    userId={profileUser.id}
+                    userName={profileUser.name}
+                    status={connection.status}
+                    onChange={(status) =>
+                      setConnection((c) =>
+                        c && {
+                          status,
+                          connectionCount:
+                            c.connectionCount + (status === 'connected' ? 1 : 0) - (c.status === 'connected' ? 1 : 0),
+                        },
+                      )
+                    }
+                  />
+                </div>
+              )}
+
               {profileUser.bio && (
                 <p className="text-xs sm:text-sm text-soil-600 mt-3 max-w-xl leading-relaxed">
                   {profileUser.bio}
@@ -177,6 +211,29 @@ export const StudentProfilePage: React.FC = () => {
                 Team Collabs
               </span>
             </div>
+
+            {connection && profileUser.role === 'student' && (
+              <>
+                <div className="h-8 w-px bg-soil-200"></div>
+                {isSelf ? (
+                  <Link to="/circle?tab=connections" className="text-center group">
+                    <span className="text-2xl font-bold text-emerald-700 font-display block leading-none">
+                      {connection.connectionCount}
+                    </span>
+                    <span className="text-[11px] font-medium text-soil-500 mt-1 block group-hover:text-soil-800">
+                      Connections
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="text-center">
+                    <span className="text-2xl font-bold text-emerald-700 font-display block leading-none">
+                      {connection.connectionCount}
+                    </span>
+                    <span className="text-[11px] font-medium text-soil-500 mt-1 block">Connections</span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
         </div>

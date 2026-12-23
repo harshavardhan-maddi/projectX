@@ -33,6 +33,8 @@ const DEFAULT_CATEGORIES = ['Hardware', 'Software', 'Internet of Things (IoT)', 
 
 // Child tables first so foreign keys don't block the drop
 const TABLES = [
+  'comments',
+  'connections',
   'advertisements',
   'activity_logs',
   'reports',

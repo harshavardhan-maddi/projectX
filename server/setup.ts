@@ -70,8 +70,15 @@ function schemaStatements(): string[] {
 
 // ProjectX's own tables, children first (used only for the opt-in reset of an old-version database)
 const PROJECTX_TABLES = [
-  'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
+  'comments', 'connections', 'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
   'likes', 'projects', 'categories', 'users', 'departments', 'colleges',
+];
+
+const MIGRATIONS = [
+  // Notification types for comments, connection requests and circle shares
+  `ALTER TABLE notifications MODIFY type
+     ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share')
+     NOT NULL DEFAULT 'system'`,
 ];
 
 /** True when a users table from the previous ProjectX version (no login IDs / colleges) exists. */
@@ -108,6 +115,9 @@ async function initOnce() {
   }
 
   for (const sql of schemaStatements()) await pool.query(sql);
+  // Changes to tables that already exist (CREATE TABLE IF NOT EXISTS leaves them as they are).
+  // Each is safe to run on every start.
+  for (const sql of MIGRATIONS) await pool.query(sql);
 
   const [cats] = await pool.query<any[]>('SELECT COUNT(*) AS n FROM categories');
   if (Number(cats[0]?.n) === 0) {

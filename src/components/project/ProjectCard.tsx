@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Heart, Calendar, ExternalLink, Bookmark, Cpu } from 'lucide-react';
+import { Heart, Calendar, ExternalLink, Bookmark, Cpu, MessageSquare } from 'lucide-react';
 import { Project } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useProjects } from '../../context/ProjectContext';
@@ -165,6 +165,17 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, viewMode = 'g
             <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-red-600' : ''}`} />
             <span>{project.likesCount}</span>
           </button>
+
+          <Link
+            to={`/project/${project.id}#comments`}
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-1 text-xs font-semibold text-soil-500 hover:text-soil-800"
+            title={`${project.commentsCount ?? 0} comments`}
+            aria-label={`${project.commentsCount ?? 0} comments`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>{project.commentsCount ?? 0}</span>
+          </Link>
 
           <span className="text-[11px] text-soil-400 hidden sm:inline flex items-center gap-1">
             <Calendar className="w-3 h-3 text-soil-400" />

@@ -12,7 +12,8 @@ import {
   Menu, 
   X,
   Compass,
-  TrendingUp
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -205,6 +206,14 @@ export const Navbar: React.FC = () => {
                           >
                             <UserIcon className="w-4 h-4 text-soil-500" />
                             <span>Public Profile</span>
+                          </Link>
+                          <Link
+                            to="/circle"
+                            onClick={closeDropdowns}
+                            className="flex items-center gap-2 px-4 py-2 text-soil-700 hover:bg-soil-50 hover:text-soil-900"
+                          >
+                            <Users className="w-4 h-4 text-soil-500" />
+                            <span>My Circle</span>
                           </Link>
                           <Link
                             to="/saved"

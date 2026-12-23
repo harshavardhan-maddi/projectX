@@ -1,8 +1,10 @@
 import { Router, type Request } from 'express';
 import { query, queryOne, execute, transaction, toJson, type Row } from '../db.js';
-import { PROJECT_SELECT, toProject, RECOMMENDATION_SELECT, toRecommendation } from '../mappers.js';
+import { PROJECT_SELECT, toProject, RECOMMENDATION_SELECT, toRecommendation, avatarFor } from '../mappers.js';
+import { connectedIds } from './connections.js';
+import type { ProjectComment } from '../../src/types/index.js';
 import { newId, requireAuth, requireStudent, logActivity, notify } from '../auth.js';
-import { ah, badRequest, str, optStr, strList } from '../http.js';
+import { ah, badRequest, str, optStr, strList, rateLimit } from '../http.js';
 
 export const projectsRouter = Router();
 
@@ -112,6 +114,7 @@ const toCardPreview = (p: ProjectOut): ProjectOut => ({
   status: p.status,
   featured: p.featured,
   likesCount: p.likesCount,
+  commentsCount: p.commentsCount,
   createdAt: p.createdAt,
   detailedDescription: '',
   problemStatement: '',
@@ -306,6 +309,122 @@ projectsRouter.post(
       req.params.id,
     ]);
     res.json({ saved: true });
+  }),
+);
+
+// ---- Comments ----------------------------------------------------------------
+// Anyone signed in who can see a published innovation can comment on it. A comment
+// can be deleted by its author, the innovation's owner or an admin.
+
+function toComment(r: Row, req: Request, projectOwnerId: string): ProjectComment {
+  return {
+    id: r.id,
+    projectId: r.project_id,
+    body: r.body,
+    createdAt: new Date(r.created_at).toISOString(),
+    author: {
+      id: r.user_id,
+      name: r.author_name,
+      college: r.author_college ?? '',
+      department: r.author_department ?? '',
+      avatarUrl: avatarFor(r.author_role, r.author_avatar, r.user_id),
+      role: r.author_role,
+    },
+    canDelete: req.user!.id === r.user_id || req.user!.id === projectOwnerId || req.user!.role === 'admin',
+  };
+}
+
+const COMMENT_SELECT = `
+  SELECT c.*, u.name AS author_name, u.college AS author_college, u.department AS author_department,
+         u.avatar_url AS author_avatar, u.role AS author_role
+  FROM comments c JOIN users u ON u.id = c.user_id`;
+
+projectsRouter.get(
+  '/:id/comments',
+  requireAuth,
+  ah(async (req, res) => {
+    const found = await loadProject(req.params.id, req);
+    if (!found || !canView(found.row, req)) return res.status(404).json({ error: 'Project not found' });
+    const rows = await query<Row>(`${COMMENT_SELECT} WHERE c.project_id = ? ORDER BY c.created_at ASC LIMIT 500`, [
+      req.params.id,
+    ]);
+    res.json(rows.map((r) => toComment(r, req, found.row.publisher_id)));
+  }),
+);
+
+projectsRouter.post(
+  '/:id/comments',
+  requireAuth,
+  rateLimit({ windowMs: 60_000, max: 10, message: 'You are commenting too fast. Please wait a moment.' }),
+  ah(async (req, res) => {
+    const found = await loadProject(req.params.id, req);
+    if (!found || !canView(found.row, req)) return res.status(404).json({ error: 'Project not found' });
+    if (found.row.status !== 'published') return badRequest(res, 'Comments open once the innovation is published.');
+    const body = str(req.body?.body, 2_000);
+    if (!body) return badRequest(res, 'Please write a comment.');
+
+    const id = newId('cmt');
+    await execute('INSERT INTO comments (id, project_id, user_id, body) VALUES (?, ?, ?, ?)', [
+      id,
+      req.params.id,
+      req.user!.id,
+      body,
+    ]);
+    if (found.row.publisher_id !== req.user!.id) {
+      await notify(found.row.publisher_id, {
+        title: 'New comment on your innovation',
+        message: `${req.user!.name} commented on "${found.project.title}": ${body.length > 80 ? `${body.slice(0, 80)}…` : body}`,
+        type: 'comment',
+        link: `/project/${req.params.id}#comments`,
+      });
+    }
+    const row = await queryOne<Row>(`${COMMENT_SELECT} WHERE c.id = ?`, [id]);
+    res.status(201).json(toComment(row!, req, found.row.publisher_id));
+  }),
+);
+
+projectsRouter.delete(
+  '/:id/comments/:commentId',
+  requireAuth,
+  ah(async (req, res) => {
+    const row = await queryOne<Row>(
+      'SELECT c.id, c.user_id, p.publisher_id FROM comments c JOIN projects p ON p.id = c.project_id WHERE c.id = ? AND c.project_id = ?',
+      [req.params.commentId, req.params.id],
+    );
+    if (!row) return res.status(404).json({ error: 'Comment not found.' });
+    const allowed = req.user!.id === row.user_id || req.user!.id === row.publisher_id || req.user!.role === 'admin';
+    if (!allowed) return res.status(403).json({ error: 'You can only delete your own comments.' });
+    await execute('DELETE FROM comments WHERE id = ?', [row.id]);
+    res.json({ ok: true });
+  }),
+);
+
+// ---- Share with my circle ------------------------------------------------------
+// An innovator sends a published innovation to all their connections (as a notification).
+
+projectsRouter.post(
+  '/:id/share-circle',
+  requireStudent,
+  rateLimit({ windowMs: 60 * 60_000, max: 20, message: 'You have shared a lot recently. Please try again later.' }),
+  ah(async (req, res) => {
+    const found = await loadProject(req.params.id, req);
+    if (!found || !canView(found.row, req)) return res.status(404).json({ error: 'Project not found' });
+    if (found.row.status !== 'published') return badRequest(res, 'Only published innovations can be shared.');
+    const ids = await connectedIds(req.user!.id);
+    if (!ids.length) return badRequest(res, 'You have no connections yet. Connect with innovators to build your circle.');
+    const mine = found.row.publisher_id === req.user!.id;
+    for (const id of ids) {
+      await notify(id, {
+        title: mine ? 'New innovation in your circle' : 'Shared with your circle',
+        message: mine
+          ? `${req.user!.name} shared their innovation "${found.project.title}" with you.`
+          : `${req.user!.name} shared "${found.project.title}" by ${found.project.publisherName} with you.`,
+        type: 'share',
+        link: `/project/${req.params.id}`,
+      });
+    }
+    await logActivity(req.user, `Shared "${found.project.title}" with their circle`, `${ids.length} connection(s)`, req.ip);
+    res.json({ sharedWith: ids.length });
   }),
 );
 

@@ -3,7 +3,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
   Heart, 
   Bookmark, 
-  Share2, 
   AlertTriangle, 
   ExternalLink, 
   Github, 
@@ -24,6 +23,8 @@ import { RecommendationModal } from '../components/project/RecommendationModal';
 import { ReportModal } from '../components/project/ReportModal';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { api } from '../services/api';
+import { ShareMenu } from '../components/social/ShareMenu';
+import { CommentsSection } from '../components/social/CommentsSection';
 
 export const ProjectDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -40,7 +41,6 @@ export const ProjectDetailPage: React.FC = () => {
 
   const [recModalOpen, setRecModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Visitor check rule: If not authenticated, redirect to login with returnUrl
   useEffect(() => {
@@ -93,12 +93,6 @@ export const ProjectDetailPage: React.FC = () => {
     });
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
   const handleDelete = async () => {
     if (confirm("Are you sure you want to delete this project? This action cannot be undone.")) {
       try {
@@ -131,19 +125,12 @@ export const ProjectDetailPage: React.FC = () => {
 
         {/* Owner / Admin Management Buttons */}
         <div className="flex items-center gap-2">
-          {copiedLink && (
-            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-              Link copied!
-            </span>
-          )}
-          <button
-            onClick={handleShare}
+          <ShareMenu
+            projectId={project.id}
+            title={project.title}
+            canShareToCircle={isStudent && project.status === 'published'}
             className="p-2 rounded-lg border border-soil-200 text-soil-700 hover:bg-soil-100 transition-colors text-xs flex items-center gap-1.5"
-            title="Share innovation URL"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Share</span>
-          </button>
+          />
 
           {(isOwner || isAdmin) && (
             <>
@@ -301,6 +288,8 @@ export const ProjectDetailPage: React.FC = () => {
               )}
             </div>
           )}
+
+          <CommentsSection projectId={project.id} publisherId={project.publisherId} open={project.status === 'published'} />
 
         </div>
 

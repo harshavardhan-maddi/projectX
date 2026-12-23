@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   user_id     VARCHAR(64)  NOT NULL,
   title       VARCHAR(255) NOT NULL,
   message     TEXT         NOT NULL,
-  type        ENUM('like', 'recommendation', 'moderation', 'announcement', 'system') NOT NULL DEFAULT 'system',
+  type        ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share') NOT NULL DEFAULT 'system',
   link        VARCHAR(500) NULL,
   is_read     TINYINT(1)   NOT NULL DEFAULT 0,
   created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -219,3 +219,32 @@ CREATE TABLE IF NOT EXISTS advertisements (
   KEY idx_ads_active (is_active, placement)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Connections between innovators. One row per pair: user_low / user_high are the two
+-- user ids in sorted order (so A->B and B->A are the same row); requester_id sent it.
+CREATE TABLE IF NOT EXISTS connections (
+  id            VARCHAR(64)  NOT NULL,
+  user_low      VARCHAR(64)  NOT NULL,
+  user_high     VARCHAR(64)  NOT NULL,
+  requester_id  VARCHAR(64)  NOT NULL,
+  status        ENUM('pending', 'accepted') NOT NULL DEFAULT 'pending',
+  created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  accepted_at   DATETIME(3)  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_connections_pair (user_low, user_high),
+  KEY idx_connections_high (user_high),
+  CONSTRAINT fk_connections_low  FOREIGN KEY (user_low)  REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_connections_high FOREIGN KEY (user_high) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Comments on innovations
+CREATE TABLE IF NOT EXISTS comments (
+  id          VARCHAR(64)  NOT NULL,
+  project_id  VARCHAR(64)  NOT NULL,
+  user_id     VARCHAR(64)  NOT NULL,
+  body        TEXT         NOT NULL,
+  created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_comments_project (project_id, created_at),
+  CONSTRAINT fk_comments_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  CONSTRAINT fk_comments_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -63,6 +63,9 @@ A fresh deployment contains **no innovations and no users** except the platform 
 ### 4. Innovator (registered student)
 - Registers at `/signup`, choosing a **college from the admin's list** and then a **department of that college**. Registration is not possible until at least one college has a department.
 - Signs in with their email. Publishes innovations, stars, saves, sends private recommendations, reports content.
+- **My Circle** (`/circle`): sends, accepts and declines connection requests with other innovators (Connect button on their profile, or *Find innovators*, which lists their own college first). The circle's feed shows innovations published by their connections.
+- Shares any published innovation with their whole circle (each connection gets a notification), or to WhatsApp, Telegram, X, LinkedIn, Facebook, email, the phone's share sheet, or by copying the link.
+- Anyone signed in can comment on a published innovation; a comment can be deleted by its author, the innovation's creator or an admin. Creators are notified of new comments.
 
 ### Visitor
 - Browses the public catalogue; opening a project requires signing in.

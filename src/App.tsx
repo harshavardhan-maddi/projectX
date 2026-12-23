@@ -18,6 +18,7 @@ import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { SavedProjectsPage } from './pages/SavedProjectsPage';
+import { CirclePage } from './pages/CirclePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { AboutPage } from './pages/AboutPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/saved" element={<SavedProjectsPage />} />
+                <Route path="/circle" element={<CirclePage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

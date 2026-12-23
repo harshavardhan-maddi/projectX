@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Send, Eye, Users, Lightbulb } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send, Eye, Lightbulb } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLive, useOnChange } from '../context/LiveContext';
 import { api } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
+import { CircleShell } from '../components/social/CircleShell';
 import type { ChatConversation, ChatMessage, ChatThread } from '../types';
 
 const MAX = 2000;
@@ -192,16 +193,17 @@ export const ChatPage: React.FC = () => {
     e?.preventDefault();
     const text = draft.trim();
     if (!text || !thread || sending) return;
+    // Clear the box at once and keep the cursor in it, so the keyboard stays open for the next message
+    setDraft('');
     setSending(true);
     setSendError('');
     try {
       const m = await api.messages.send(thread.user.id, text);
       setThread((cur) => (cur && cur.user.id === m.recipientId ? { ...cur, messages: mergeMessages(cur.messages, [m]) } : cur));
-      setDraft('');
       scroll.toBottom();
       loadConversations();
-      inputRef.current?.focus();
     } catch (err) {
+      setDraft((cur) => cur || text); // give the text back so it can be sent again
       setSendError(err instanceof Error ? err.message : 'Message not sent. Please try again.');
     } finally {
       setSending(false);
@@ -226,17 +228,13 @@ export const ChatPage: React.FC = () => {
   const header = thread?.user ?? active?.user;
 
   return (
-    <div className="max-w-6xl mx-auto md:px-6 lg:px-8 md:py-6">
+    <CircleShell active="chats" hideMenuOnPhone={!!userId}>
       <div className="h-[calc(100dvh-8rem)] md:h-[calc(100dvh-7.5rem)] bg-white md:border md:border-soil-200 md:rounded-2xl md:shadow-subtle overflow-hidden flex">
         {/* Conversation list (on phones: only when no chat is open) */}
         <aside className={`${userId ? 'hidden md:flex' : 'flex'} w-full md:w-80 md:border-r border-soil-200 flex-col min-h-0`}>
           <div className="px-4 py-3 border-b border-soil-200 flex items-center gap-2">
             <MessageCircle className="w-5 h-5 text-sky-600" />
-            <h1 className="text-lg font-extrabold text-soil-950 font-display">Messages</h1>
-            <Link to="/circle" className="ml-auto text-xs font-semibold text-soil-600 hover:text-soil-900 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              My Circle
-            </Link>
+            <h1 className="text-lg font-extrabold text-soil-950 font-display">Chats</h1>
           </div>
           <div className="flex-1 overflow-y-auto">
             {conversations === null && <p className="p-4 text-sm text-soil-500">Loading…</p>}
@@ -359,7 +357,13 @@ export const ChatPage: React.FC = () => {
                     />
                     <button
                       type="submit"
-                      disabled={sending || !draft.trim()}
+                      // Pressing Send must not take focus from the text box, or phones close the keyboard
+                      onMouseDown={(e) => e.preventDefault()}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        send();
+                      }}
+                      disabled={!draft.trim()}
                       className="w-10 h-10 rounded-full bg-sky-600 text-white flex items-center justify-center hover:bg-sky-700 disabled:opacity-40 shrink-0"
                       aria-label="Send"
                     >
@@ -376,6 +380,6 @@ export const ChatPage: React.FC = () => {
           )}
         </section>
       </div>
-    </div>
+    </CircleShell>
   );
 };

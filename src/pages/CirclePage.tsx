@@ -1,21 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Users, Rss, UserPlus, Inbox, Search, MessageCircle } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { UserPlus, Search, MessageCircle } from 'lucide-react';
 import { useLive, useOnChange } from '../context/LiveContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { ConnectButton } from '../components/social/ConnectButton';
+import { CircleShell, circleSectionLabel } from '../components/social/CircleShell';
 import type { ConnectionStatus, ConnectionsOverview, Project, UserSummary } from '../types';
 
 type Tab = 'feed' | 'connections' | 'requests' | 'suggestions';
-const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
-  { id: 'feed', label: 'Feed', icon: Rss },
-  { id: 'connections', label: 'Connections', icon: Users },
-  { id: 'requests', label: 'Requests', icon: Inbox },
-  { id: 'suggestions', label: 'Find innovators', icon: UserPlus },
-];
+const TABS: Tab[] = ['feed', 'connections', 'requests', 'suggestions'];
 
 const PersonRow: React.FC<{
   person: UserSummary;
@@ -59,7 +55,8 @@ const since = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 
 export const CirclePage: React.FC = () => {
   const { isAuthenticated, isStudent } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'feed') as Tab;
+  // Chats come first: /circle on its own opens them
+  const tab = (TABS.includes(params.get('tab') as Tab) ? params.get('tab') : null) as Tab | null;
 
   const [overview, setOverview] = useState<ConnectionsOverview | null>(null);
   const [feed, setFeed] = useState<Project[] | null>(null);
@@ -82,8 +79,8 @@ export const CirclePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isStudent) load();
-  }, [isStudent, load]);
+    if (isStudent && tab) load();
+  }, [isStudent, load, tab !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Requests and acceptances by others appear without a refresh
   const { pulse } = useLive();
@@ -102,6 +99,8 @@ export const CirclePage: React.FC = () => {
       </div>
     );
   }
+
+  if (!tab) return <Navigate to="/chat" replace />;
 
   const statusOf = (id: string, base: ConnectionStatus) => changed[id] ?? base;
   const onChange = (id: string) => (s: ConnectionStatus) => {
@@ -123,51 +122,17 @@ export const CirclePage: React.FC = () => {
   const matches = (p: UserSummary) => !q || `${p.name} ${p.college} ${p.department}`.toLowerCase().includes(q);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+    <CircleShell active={tab}>
+      <div className="px-4 py-6 md:px-0 md:py-0">
       <div className="mb-6 pb-4 border-b border-soil-200">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-soil-950 font-display flex items-center gap-2">
-          <Users className="w-7 h-7 text-sky-600" />
-          My Circle
-          <Link
-            to="/chat"
-            className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700"
-          >
-            <MessageCircle className="w-4 h-4" />
-            Messages
-            {!!pulse?.messages?.unread && (
-              <span className="min-w-[1.25rem] h-5 px-1 rounded-full bg-white text-sky-700 text-[11px] flex items-center justify-center">
-                {pulse.messages.unread > 99 ? '99+' : pulse.messages.unread}
-              </span>
-            )}
-          </Link>
-        </h1>
+        <h1 className="text-2xl md:text-3xl font-extrabold text-soil-950 font-display">{circleSectionLabel(tab)}</h1>
         <p className="text-xs text-soil-500 mt-1">
           {overview
-            ? `${overview.connections.length} ${overview.connections.length === 1 ? 'connection' : 'connections'}`
+            ? `${overview.connections.length} ${overview.connections.length === 1 ? 'connection' : 'connections'}${
+                pendingIncoming ? ` · ${pendingIncoming} ${pendingIncoming === 1 ? 'request' : 'requests'} waiting` : ''
+              }`
             : 'Innovators you are connected with, and what they publish.'}
         </p>
-      </div>
-
-      <div role="tablist" className="flex gap-1 overflow-x-auto mb-6 -mx-1 px-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams(t.id === 'feed' ? {} : { tab: t.id }, { replace: true })}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
-              tab === t.id ? 'bg-soil-900 text-white' : 'text-soil-600 hover:bg-soil-100'
-            }`}
-          >
-            <t.icon className="w-4 h-4" />
-            {t.label}
-            {t.id === 'requests' && pendingIncoming > 0 && (
-              <span className="ml-0.5 min-w-[1.25rem] h-5 px-1 rounded-full bg-sky-600 text-white text-[11px] flex items-center justify-center">
-                {pendingIncoming}
-              </span>
-            )}
-          </button>
-        ))}
       </div>
 
       {error && (
@@ -304,6 +269,7 @@ export const CirclePage: React.FC = () => {
           <p className="text-sm text-soil-500">No new innovators to suggest right now. Check back later.</p>
         )
       )}
-    </div>
+      </div>
+    </CircleShell>
   );
 };

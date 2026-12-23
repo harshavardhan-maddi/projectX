@@ -16,6 +16,7 @@ export const MobileBottomNav: React.FC = () => {
   // Circle badge: unread messages plus requests waiting for an answer
   const circleBadge = isStudent ? (pulse?.messages?.unread ?? 0) + (pulse?.connections?.pendingIncoming ?? 0) : 0;
   const location = useLocation();
+  const inChat = location.pathname.startsWith('/chat');
 
   // Hide bottom nav on full-screen publishing or auth flows if desired, or keep everywhere
   const isAuthPage = ['/login', '/signup', '/forgot-password'].includes(location.pathname);
@@ -51,11 +52,13 @@ export const MobileBottomNav: React.FC = () => {
           to={second.to}
           className={({ isActive }) =>
             `flex flex-col items-center justify-center py-1.5 transition-colors relative ${
-              isActive ? 'text-soil-900 font-bold' : 'text-soil-500 hover:text-soil-700 font-medium'
+              isActive || (isStudent && inChat) ? 'text-soil-900 font-bold' : 'text-soil-500 hover:text-soil-700 font-medium'
             }`
           }
         >
-          {({ isActive }) => (
+          {({ isActive: onCircle }) => {
+            const isActive = onCircle || (isStudent && inChat); // Chats are part of the circle
+            return (
             <>
               <div className="relative">
                 <second.Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.5 : 1.8} />
@@ -70,7 +73,8 @@ export const MobileBottomNav: React.FC = () => {
                 <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-sky-700" />
               )}
             </>
-          )}
+            );
+          }}
         </NavLink>
 
         {/* 3. Publish */}

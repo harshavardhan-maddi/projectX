@@ -10,6 +10,7 @@ import type {
   College,
   Department,
   ProjectInput,
+  Advertisement,
 } from '../types';
 
 export class ApiError extends Error {
@@ -63,6 +64,9 @@ export interface InstitutionOverview {
 }
 
 type Credentials = { name: string; loginId: string; password: string };
+
+/** What the admin's ad form sends */
+export type AdInput = Omit<Advertisement, 'id' | 'clicks' | 'createdAt'>;
 
 export const api = {
   colleges: {
@@ -123,6 +127,12 @@ export const api = {
     get: (id: string) => get<User>(`/users/${encodeURIComponent(id)}`),
   },
 
+  ads: {
+    /** Active ads for a page area */
+    list: (placement: 'explore' | 'dashboard') => get<Advertisement[]>(`/ads?placement=${placement}`),
+    click: (id: string) => post<{ ok: true }>(`/ads/${encodeURIComponent(id)}/click`),
+  },
+
   categories: {
     list: () => get<ProjectCategory[]>('/categories'),
     add: (name: string) => post<{ ok: true }>('/categories', { name }),
@@ -148,5 +158,11 @@ export const api = {
     addDepartment: (collegeId: string, data: Credentials) =>
       post<College[]>(`/admin/colleges/${encodeURIComponent(collegeId)}/departments`, data),
     removeDepartment: (id: string) => del<College[]>(`/admin/departments/${encodeURIComponent(id)}`),
+    ads: () => get<Advertisement[]>('/admin/ads'),
+    addAd: (ad: AdInput) => post<Advertisement[]>('/admin/ads', ad),
+    updateAd: (id: string, ad: AdInput) => put<Advertisement[]>(`/admin/ads/${encodeURIComponent(id)}`, ad),
+    setAdActive: (id: string, isActive: boolean) =>
+      patch<Advertisement[]>(`/admin/ads/${encodeURIComponent(id)}/active`, { isActive }),
+    removeAd: (id: string) => del<Advertisement[]>(`/admin/ads/${encodeURIComponent(id)}`),
   },
 };

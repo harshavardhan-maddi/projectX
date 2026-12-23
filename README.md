@@ -49,6 +49,8 @@ A fresh deployment contains **no innovations and no users** except the platform 
 - Resets any account's password (there is no email-based reset), suspends / reactivates accounts.
 - Moderates innovations (feature, edit, remove), manages categories, handles reports, reads the audit log.
 
+- **Advertisements** tab: creates ads (picture banner, text, picture + text, or video) for the bottom of the Explore page and/or dashboards, with a click-through link (a page of this site or an https:// address), optional start/end dates, pause/resume and click counts. Ads rotate one at a time and blink for 2 seconds when they appear.
+
 ### 2. College login
 - Created by the admin. Signs in with its login ID.
 - **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.

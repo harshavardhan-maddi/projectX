@@ -6,6 +6,7 @@ import { api, type InstitutionOverview } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
 import { DepartmentsPanel } from '../components/institution/DepartmentsPanel';
+import { AdSlot } from '../components/ads/AdSlot';
 
 /**
  * Console for college and department logins: their innovators and innovations.
@@ -242,6 +243,8 @@ export const InstitutionDashboardPage: React.FC = () => {
           <ChangePasswordCard />
         </div>
       )}
+
+      <AdSlot placement="dashboard" />
     </div>
   );
 };

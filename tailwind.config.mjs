@@ -82,6 +82,8 @@ export default {
         'pulse-subtle': 'pulseSubtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'drawer-in': 'drawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
         'fade-in': 'fadeIn 0.2s ease-out',
+        // Ads: four blinks, 2 seconds in all, each time an ad appears
+        'ad-blink': 'adBlink 0.5s ease-in-out 4',
       },
       keyframes: {
         legoBounce: {
@@ -96,6 +98,10 @@ export default {
         drawerIn: {
           '0%': { transform: 'translateX(100%)' },
           '100%': { transform: 'translateX(0)' },
+        },
+        adBlink: {
+          '0%, 100%': { opacity: '1', boxShadow: '0 0 0 0 rgba(201, 74, 74, 0)' },
+          '50%': { opacity: '0.45', boxShadow: '0 0 0 4px rgba(201, 74, 74, 0.45)' },
         },
         fadeIn: {
           '0%': { opacity: '0' },

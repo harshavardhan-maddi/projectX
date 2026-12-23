@@ -12,6 +12,7 @@ import { projectsRouter } from './routes/projects.js';
 import { accountRouter } from './routes/account.js';
 import { adminRouter, categoriesRouter } from './routes/admin.js';
 import { collegesRouter, adminInstitutionsRouter, institutionRouter } from './routes/institutions.js';
+import { adsRouter, adminAdsRouter } from './routes/ads.js';
 
 const app = express();
 
@@ -82,6 +83,8 @@ app.use('/api/auth', authRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/colleges', collegesRouter);
+app.use('/api/ads', adsRouter);
+app.use('/api/admin/ads', adminAdsRouter);
 app.use('/api/admin', adminInstitutionsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/institution', institutionRouter);

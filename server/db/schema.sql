@@ -191,3 +191,31 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   PRIMARY KEY (id),
   KEY idx_logs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Advertisements created by the admin, shown at the bottom of the Explore page and dashboards.
+--   type        image (picture banner), text (headline + message), card (picture + text), video
+--   link_url    where a click goes: a page of this site ("/publish") or a full https:// address
+--   placement   explore, dashboard or both
+CREATE TABLE IF NOT EXISTS advertisements (
+  id                VARCHAR(64)   NOT NULL,
+  type              ENUM('image', 'text', 'card', 'video') NOT NULL,
+  title             VARCHAR(150)  NOT NULL,
+  body              TEXT          NULL,
+  image_url         TEXT          NULL,
+  video_url         TEXT          NULL,
+  link_url          TEXT          NOT NULL,
+  button_label      VARCHAR(40)   NULL,
+  theme             VARCHAR(20)   NOT NULL DEFAULT 'red',
+  placement         ENUM('explore', 'dashboard', 'both') NOT NULL DEFAULT 'both',
+  display_seconds   INT           NOT NULL DEFAULT 6,
+  is_active         TINYINT(1)    NOT NULL DEFAULT 1,
+  starts_at         DATETIME(3)   NULL,
+  ends_at           DATETIME(3)   NULL,
+  sort_order        INT           NOT NULL DEFAULT 0,
+  clicks            INT           NOT NULL DEFAULT 0,
+  created_at        DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at        DATETIME(3)   NULL ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_ads_active (is_active, placement)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

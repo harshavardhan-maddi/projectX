@@ -211,3 +211,32 @@ export interface FilterOptions {
   projectType: 'all' | 'individual' | 'team';
   sortBy: 'newest' | 'oldest' | 'most_liked' | 'most_popular';
 }
+
+export type AdType = 'image' | 'text' | 'card' | 'video';
+export type AdPlacement = 'explore' | 'dashboard' | 'both';
+export type AdTheme = 'red' | 'blue' | 'green' | 'amber' | 'purple' | 'dark';
+
+/** An advertisement shown at the bottom of the Explore page and dashboards. */
+export interface Advertisement {
+  id: string;
+  type: AdType;
+  title: string;
+  body?: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  /** A page of this site ("/publish") or a full https:// address */
+  linkUrl: string;
+  buttonLabel?: string;
+  theme: AdTheme;
+  placement: AdPlacement;
+  /** How long it stays before the next ad (the first 2 seconds blink) */
+  displaySeconds: number;
+  // Admin only
+  isActive?: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  sortOrder?: number;
+  clicks?: number;
+  createdAt?: string;
+}
+

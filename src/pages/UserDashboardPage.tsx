@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate, Navigate } from 'react-router-dom';
 import { INNOVATOR_AVATARS } from '../types/avatars';
+import { AdSlot } from '../components/ads/AdSlot';
 import { 
   LayoutDashboard, 
   Layers, 
@@ -856,6 +857,7 @@ export const UserDashboardPage: React.FC = () => {
 
       </div>
 
+      <AdSlot placement="dashboard" />
     </div>
   );
 };

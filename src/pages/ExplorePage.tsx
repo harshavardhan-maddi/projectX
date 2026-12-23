@@ -6,6 +6,7 @@ import { useProjects } from '../context/ProjectContext';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectFilters } from '../components/project/ProjectFilters';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
+import { AdSlot } from '../components/ads/AdSlot';
 
 /**
  * Landing page: the innovations straight away. Search, sort, layout and the
@@ -103,6 +104,8 @@ export const ExplorePage: React.FC = () => {
           ))}
         </div>
       )}
+
+      <AdSlot placement="explore" />
 
       {/* Filter drawer: slides in from the right (full width on phones) */}
       {filtersOpen &&

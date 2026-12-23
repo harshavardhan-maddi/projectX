@@ -23,6 +23,7 @@ import { api } from '../services/api';
 import { User, Project, ProjectReport, ActivityLog } from '../types';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { CollegesPanel } from '../components/admin/CollegesPanel';
+import { AdsPanel } from '../components/admin/AdsPanel';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
 import { MIN_PASSWORD } from '../context/AuthContext';
 
@@ -39,7 +40,7 @@ export const AdminDashboardPage: React.FC = () => {
   } = useProjects();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'colleges' | 'users' | 'projects' | 'categories' | 'reports' | 'logs'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'colleges' | 'users' | 'projects' | 'categories' | 'reports' | 'logs' | 'ads'>('overview');
 
   // Admin data from the server
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -263,6 +264,16 @@ export const AdminDashboardPage: React.FC = () => {
         >
           Activity Logs
         </button>
+        <button
+          onClick={() => setActiveTab('ads')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+            activeTab === 'ads'
+              ? 'bg-sky-600 text-cream-100 shadow-sm'
+              : 'text-soil-700 hover:bg-soil-100'
+          }`}
+        >
+          Advertisements
+        </button>
       </div>
 
       {/* TAB 1: SYSTEM OVERVIEW */}
@@ -308,6 +319,8 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* TAB: COLLEGES & DEPARTMENTS */}
       {activeTab === 'colleges' && <CollegesPanel onChanged={loadAdminData} />}
+
+      {activeTab === 'ads' && <AdsPanel />}
 
       {/* TAB 2: USER MANAGEMENT */}
       {activeTab === 'users' && (

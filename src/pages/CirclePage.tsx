@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Users, Rss, UserPlus, Inbox, Search } from 'lucide-react';
+import { Users, Rss, UserPlus, Inbox, Search, MessageCircle } from 'lucide-react';
+import { useLive, useOnChange } from '../context/LiveContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { ProjectCard } from '../components/project/ProjectCard';
@@ -37,7 +38,17 @@ const PersonRow: React.FC<{
       </p>
       {note && <p className="text-[11px] text-soil-400">{note}</p>}
     </div>
-    <div className="shrink-0">
+    <div className="shrink-0 flex items-center gap-2">
+      {status === 'connected' && (
+        <Link
+          to={`/chat/${person.id}`}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-soil-900 text-white hover:bg-soil-800"
+          title={`Message ${person.name}`}
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Message</span>
+        </Link>
+      )}
       <ConnectButton userId={person.id} userName={person.name} status={status} onChange={onChange} size="sm" />
     </div>
   </li>
@@ -73,6 +84,10 @@ export const CirclePage: React.FC = () => {
   useEffect(() => {
     if (isStudent) load();
   }, [isStudent, load]);
+
+  // Requests and acceptances by others appear without a refresh
+  const { pulse } = useLive();
+  useOnChange(pulse?.connections?.sig, load);
 
   if (!isAuthenticated || !isStudent) {
     return (
@@ -113,6 +128,18 @@ export const CirclePage: React.FC = () => {
         <h1 className="text-2xl md:text-3xl font-extrabold text-soil-950 font-display flex items-center gap-2">
           <Users className="w-7 h-7 text-sky-600" />
           My Circle
+          <Link
+            to="/chat"
+            className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Messages
+            {!!pulse?.messages?.unread && (
+              <span className="min-w-[1.25rem] h-5 px-1 rounded-full bg-white text-sky-700 text-[11px] flex items-center justify-center">
+                {pulse.messages.unread > 99 ? '99+' : pulse.messages.unread}
+              </span>
+            )}
+          </Link>
         </h1>
         <p className="text-xs text-soil-500 mt-1">
           {overview

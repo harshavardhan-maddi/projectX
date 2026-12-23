@@ -15,6 +15,11 @@ import type {
   ConnectionsOverview,
   ProjectComment,
   UserSummary,
+  ChatConversation,
+  ChatMessage,
+  ChatThread,
+  LivePulse,
+  OversightConversation,
 } from '../types';
 
 export class ApiError extends Error {
@@ -117,8 +122,29 @@ export const api = {
       post<ProjectComment>(`/projects/${encodeURIComponent(id)}/comments`, { body }),
     removeComment: (id: string, commentId: string) =>
       del<{ ok: true }>(`/projects/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`),
-    /** Send an innovation to all my connections */
-    shareWithCircle: (id: string) => post<{ sharedWith: number }>(`/projects/${encodeURIComponent(id)}/share-circle`),
+    /** Send an innovation to chosen connections (it arrives in their chat) */
+    sendTo: (id: string, userIds: string[], note: string) =>
+      post<{ sentTo: number }>(`/projects/${encodeURIComponent(id)}/send`, { userIds, note }),
+  },
+
+  messages: {
+    conversations: () => get<ChatConversation[]>('/messages'),
+    /** One conversation; with `after`, only messages newer than that seq */
+    thread: (userId: string, after?: number) =>
+      get<ChatThread>(`/messages/${encodeURIComponent(userId)}${after !== undefined ? `?after=${after}` : ''}`),
+    send: (userId: string, body: string) => post<ChatMessage>(`/messages/${encodeURIComponent(userId)}`, { body }),
+  },
+
+  /** Small summary polled every few seconds so pages update without a refresh */
+  live: () => get<LivePulse>('/live'),
+
+  /** College, department and admin logins: read-only view of chats in their scope */
+  oversight: {
+    chats: () => get<OversightConversation[]>('/oversight/chats'),
+    chat: (a: string, b: string, after?: number) =>
+      get<{ messages: ChatMessage[] }>(
+        `/oversight/chats/${encodeURIComponent(a)}/${encodeURIComponent(b)}${after !== undefined ? `?after=${after}` : ''}`,
+      ),
   },
 
   connections: {

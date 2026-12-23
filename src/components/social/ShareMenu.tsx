@@ -12,14 +12,17 @@ import {
   Link2,
   Smartphone,
   Users,
-  Check,
+  ArrowLeft,
+  Search,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import type { UserSummary } from '../../types';
 import { api } from '../../services/api';
 
 interface ShareMenuProps {
   projectId: string;
   title: string;
-  /** Show "Share with my circle" (innovators, published innovations) */
+  /** Show "Send to connections" (innovators, published innovations) */
   canShareToCircle: boolean;
   className?: string;
 }
@@ -37,7 +40,13 @@ const APPS: { name: string; icon: React.ElementType; colour: string; href: (url:
 export const ShareMenu: React.FC<ShareMenuProps> = ({ projectId, title, canShareToCircle, className = '' }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [circle, setCircle] = useState<{ busy: boolean; message?: string; error?: boolean }>({ busy: false });
+  // "Send to connections" picker
+  const [picking, setPicking] = useState(false);
+  const [people, setPeople] = useState<UserSummary[] | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState('');
+  const [note, setNote] = useState('');
+  const [sendState, setSendState] = useState<{ busy: boolean; message?: string; error?: boolean }>({ busy: false });
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const url = `${window.location.origin}/project/${encodeURIComponent(projectId)}`;
@@ -72,22 +81,49 @@ export const ShareMenu: React.FC<ShareMenuProps> = ({ projectId, title, canShare
     }
   };
 
-  const shareToCircle = async () => {
-    setCircle({ busy: true });
-    try {
-      const { sharedWith } = await api.projects.shareWithCircle(projectId);
-      setCircle({ busy: false, message: `Shared with ${sharedWith} ${sharedWith === 1 ? 'connection' : 'connections'}.` });
-    } catch (err) {
-      setCircle({ busy: false, error: true, message: err instanceof Error ? err.message : 'Could not share. Please try again.' });
+  const openPicker = () => {
+    setPicking(true);
+    setSendState({ busy: false });
+    if (people === null) {
+      api.connections
+        .overview()
+        .then((o) => setPeople(o.connections))
+        .catch(() => setPeople([]));
     }
   };
+
+  const toggle = (id: string) =>
+    setChosen((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const sendToChosen = async () => {
+    if (!chosen.size) return;
+    setSendState({ busy: true });
+    try {
+      const { sentTo } = await api.projects.sendTo(projectId, [...chosen], note.trim());
+      setSendState({ busy: false, message: `Sent to ${sentTo} ${sentTo === 1 ? 'innovator' : 'innovators'}. It's in their chat.` });
+      setChosen(new Set());
+      setNote('');
+    } catch (err) {
+      setSendState({ busy: false, error: true, message: err instanceof Error ? err.message : 'Could not send. Please try again.' });
+    }
+  };
+
+  const q = search.trim().toLowerCase();
+  const shown = (people ?? []).filter((p) => !q || `${p.name} ${p.college} ${p.department}`.toLowerCase().includes(q));
+  const allShownChosen = shown.length > 0 && shown.every((p) => chosen.has(p.id));
 
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          setCircle({ busy: false });
+          setPicking(false);
+          setSendState({ busy: false });
           setOpen(true);
         }}
         className={className}
@@ -129,31 +165,121 @@ export const ShareMenu: React.FC<ShareMenuProps> = ({ projectId, title, canShare
               </div>
 
               {canShareToCircle && (
-                <div className="mb-4">
-                  <button
-                    type="button"
-                    onClick={shareToCircle}
-                    disabled={circle.busy || (!!circle.message && !circle.error)}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-70 text-left"
-                  >
-                    <span className="w-9 h-9 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
-                      {circle.message && !circle.error ? <Check className="w-4 h-4" /> : <Users className="w-4 h-4" />}
-                    </span>
-                    <span>
-                      <span className="block text-sm font-semibold text-sky-900">
-                        {circle.busy ? 'Sharing…' : 'Share with my circle'}
-                      </span>
-                      <span className="block text-xs text-sky-800/80">Notify everyone you are connected with</span>
-                    </span>
-                  </button>
-                  {circle.message && (
-                    <p role="status" className={`text-xs mt-1.5 ${circle.error ? 'text-red-600' : 'text-emerald-700'}`}>
-                      {circle.message}
-                    </p>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={openPicker}
+                  className="w-full mb-4 flex items-center gap-3 p-3 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-left"
+                >
+                  <span className="w-9 h-9 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
+                    <Users className="w-4 h-4" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-sky-900">Send to my connections</span>
+                    <span className="block text-xs text-sky-800/80">Choose innovators from your circle; it arrives in their chat</span>
+                  </span>
+                </button>
               )}
 
+              {picking ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setPicking(false)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-soil-600 hover:text-soil-900 mb-3"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Other ways to share
+                  </button>
+
+                  {people === null && <p className="text-sm text-soil-500 py-6 text-center">Loading your connections…</p>}
+                  {people?.length === 0 && (
+                    <div className="text-center py-6">
+                      <p className="text-sm text-soil-600 mb-3">You have no connections yet.</p>
+                      <Link
+                        to="/circle?tab=suggestions"
+                        onClick={() => setOpen(false)}
+                        className="inline-flex px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700"
+                      >
+                        Find innovators
+                      </Link>
+                    </div>
+                  )}
+                  {people && people.length > 0 && (
+                    <>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="relative flex-1">
+                          <Search className="w-4 h-4 text-soil-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search connections"
+                            aria-label="Search connections"
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-soil-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!shown.length}
+                          onClick={() =>
+                            setChosen((cur) => {
+                              const next = new Set(cur);
+                              shown.forEach((p) => (allShownChosen ? next.delete(p.id) : next.add(p.id)));
+                              return next;
+                            })
+                          }
+                          className="px-3 py-2 rounded-lg border border-soil-200 text-xs font-semibold text-soil-700 hover:bg-soil-50 whitespace-nowrap disabled:opacity-50"
+                        >
+                          {allShownChosen ? 'Clear' : 'Select all'}
+                        </button>
+                      </div>
+                      <ul className="max-h-56 overflow-y-auto -mx-1 px-1 mb-3 divide-y divide-soil-100 border border-soil-100 rounded-xl">
+                        {shown.map((p) => (
+                          <li key={p.id}>
+                            <label className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-soil-50">
+                              <input
+                                type="checkbox"
+                                checked={chosen.has(p.id)}
+                                onChange={() => toggle(p.id)}
+                                className="w-4 h-4 accent-sky-600"
+                              />
+                              <img src={p.avatarUrl || '/avatars/innovators/01.svg'} alt="" className="w-8 h-8 rounded-full border border-soil-200" />
+                              <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-soil-900 truncate">{p.name}</span>
+                                <span className="block text-[11px] text-soil-500 truncate">{p.department || p.college}</span>
+                              </span>
+                            </label>
+                          </li>
+                        ))}
+                        {!shown.length && <li className="px-3 py-4 text-xs text-soil-500 text-center">No one matches “{search}”.</li>}
+                      </ul>
+                      <label htmlFor="send-note" className="sr-only">Add a note</label>
+                      <input
+                        id="send-note"
+                        value={note}
+                        maxLength={500}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="Add a note (optional)"
+                        className="w-full px-3 py-2 text-sm bg-white border border-soil-200 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                      />
+                      {sendState.message && (
+                        <p role="status" className={`text-xs mb-2 ${sendState.error ? 'text-red-600' : 'text-emerald-700'}`}>
+                          {sendState.message}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={sendToChosen}
+                        disabled={!chosen.size || sendState.busy}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 disabled:opacity-50"
+                      >
+                        <Send className="w-4 h-4" />
+                        {sendState.busy ? 'Sending…' : chosen.size ? `Send to ${chosen.size} ${chosen.size === 1 ? 'innovator' : 'innovators'}` : 'Choose innovators'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
+              <>
               <div className="grid grid-cols-4 gap-3 mb-4">
                 {APPS.map((app) => (
                   <a
@@ -200,6 +326,8 @@ export const ShareMenu: React.FC<ShareMenuProps> = ({ projectId, title, canShare
                   {copied ? 'Copied!' : 'Copy link'}
                 </button>
               </div>
+              </>
+              )}
             </div>
           </div>,
           document.body,

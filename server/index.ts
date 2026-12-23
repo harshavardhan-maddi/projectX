@@ -14,6 +14,7 @@ import { adminRouter, categoriesRouter } from './routes/admin.js';
 import { collegesRouter, adminInstitutionsRouter, institutionRouter } from './routes/institutions.js';
 import { adsRouter, adminAdsRouter } from './routes/ads.js';
 import { connectionsRouter } from './routes/connections.js';
+import { messagesRouter, liveRouter, oversightRouter } from './routes/messages.js';
 
 const app = express();
 
@@ -86,6 +87,9 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/colleges', collegesRouter);
 app.use('/api/ads', adsRouter);
 app.use('/api/connections', connectionsRouter);
+app.use('/api/messages', messagesRouter);
+app.use('/api/live', liveRouter);
+app.use('/api/oversight/chats', oversightRouter);
 app.use('/api/admin/ads', adminAdsRouter);
 app.use('/api/admin', adminInstitutionsRouter);
 app.use('/api/admin', adminRouter);

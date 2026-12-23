@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider } from './context/AuthContext';
 import { ProjectProvider } from './context/ProjectContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { LiveProvider } from './context/LiveContext';
 import { AppLayout } from './components/layout/AppLayout';
 
 // Pages
@@ -19,6 +20,7 @@ import { SignupPage } from './pages/SignupPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { SavedProjectsPage } from './pages/SavedProjectsPage';
 import { CirclePage } from './pages/CirclePage';
+import { ChatPage } from './pages/ChatPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { AboutPage } from './pages/AboutPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -36,6 +38,7 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <AuthProvider>
         <ProjectProvider>
+          <LiveProvider>
           <NotificationProvider>
             <AppLayout>
               <Routes>
@@ -53,6 +56,8 @@ export const App: React.FC = () => {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/saved" element={<SavedProjectsPage />} />
                 <Route path="/circle" element={<CirclePage />} />
+                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/chat/:userId" element={<ChatPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -61,6 +66,7 @@ export const App: React.FC = () => {
               </Routes>
             </AppLayout>
           </NotificationProvider>
+          </LiveProvider>
         </ProjectProvider>
       </AuthProvider>
     </BrowserRouter>

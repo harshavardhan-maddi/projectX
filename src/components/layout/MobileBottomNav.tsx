@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { Home, Bookmark, Plus, Bell, User, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { useLive } from '../../context/LiveContext';
 
 export const MobileBottomNav: React.FC = () => {
   const { isAuthenticated, isStudent } = useAuth();
@@ -11,6 +12,9 @@ export const MobileBottomNav: React.FC = () => {
     ? { to: '/circle', label: 'Circle', Icon: Users }
     : { to: '/saved', label: 'Saved', Icon: Bookmark };
   const { unreadCount } = useNotifications();
+  const { pulse } = useLive();
+  // Circle badge: unread messages plus requests waiting for an answer
+  const circleBadge = isStudent ? (pulse?.messages?.unread ?? 0) + (pulse?.connections?.pendingIncoming ?? 0) : 0;
   const location = useLocation();
 
   // Hide bottom nav on full-screen publishing or auth flows if desired, or keep everywhere
@@ -53,7 +57,14 @@ export const MobileBottomNav: React.FC = () => {
         >
           {({ isActive }) => (
             <>
-              <second.Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.5 : 1.8} />
+              <div className="relative">
+                <second.Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.5 : 1.8} />
+                {circleBadge > 0 && (
+                  <span className="absolute -top-1 -right-1.5 min-w-[0.875rem] h-3.5 px-0.5 bg-sky-500 text-white rounded-full text-[8px] font-bold flex items-center justify-center">
+                    {circleBadge > 9 ? '9+' : circleBadge}
+                  </span>
+                )}
+              </div>
               <span className="text-[10px] tracking-tight">{second.label}</span>
               {isActive && (
                 <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-sky-700" />

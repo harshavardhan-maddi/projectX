@@ -13,8 +13,10 @@ import {
   X,
   Compass,
   TrendingUp,
-  Users
+  Users,
+  MessageCircle
 } from 'lucide-react';
+import { useLive } from '../../context/LiveContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useProjects } from '../../context/ProjectContext';
@@ -26,6 +28,8 @@ export const Navbar: React.FC = () => {
   const canPublish = !isAuthenticated || isStudent;
   const roleBadge = isAdmin ? 'Admin' : user?.role === 'college' ? 'College' : user?.role === 'department' ? 'Dept' : null;
   const { unreadCount } = useNotifications();
+  const { pulse } = useLive();
+  const unreadMessages = pulse?.messages?.unread ?? 0;
   const { setFilter } = useProjects();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -139,6 +143,23 @@ export const Navbar: React.FC = () => {
             </Link>
             )}
 
+            {/* Messages (innovators) */}
+            {isStudent && (
+              <Link
+                to="/chat"
+                className="relative p-2 rounded-lg text-soil-700 hover:text-soil-900 hover:bg-soil-100 transition-colors hidden md:inline-flex"
+                title="Messages"
+                aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : 'Messages'}
+              >
+                <MessageCircle className="w-5 h-5" />
+                {unreadMessages > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-sky-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+                    {unreadMessages > 9 ? '9+' : unreadMessages}
+                  </span>
+                )}
+              </Link>
+            )}
+
             {/* Notifications Bell (if authenticated) */}
             {isAuthenticated && (
               <Link
@@ -214,6 +235,19 @@ export const Navbar: React.FC = () => {
                           >
                             <Users className="w-4 h-4 text-soil-500" />
                             <span>My Circle</span>
+                          </Link>
+                          <Link
+                            to="/chat"
+                            onClick={closeDropdowns}
+                            className="flex items-center gap-2 px-4 py-2 text-soil-700 hover:bg-soil-50 hover:text-soil-900"
+                          >
+                            <MessageCircle className="w-4 h-4 text-soil-500" />
+                            <span>Messages</span>
+                            {unreadMessages > 0 && (
+                              <span className="ml-auto min-w-[1.25rem] h-5 px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center">
+                                {unreadMessages > 99 ? '99+' : unreadMessages}
+                              </span>
+                            )}
                           </Link>
                           <Link
                             to="/saved"

@@ -267,3 +267,51 @@ export interface ProjectComment {
   /** The viewer may delete it (its author, the project owner or an admin) */
   canDelete: boolean;
 }
+
+/** A chat message between two innovators */
+export interface ChatMessage {
+  id: string;
+  /** Increasing number: the page asks for messages newer than the last one it has */
+  seq: number;
+  senderId: string;
+  recipientId: string;
+  body: string;
+  createdAt: string;
+  readAt?: string;
+  /** Set when the message sends an innovation */
+  project?: { id: string; title: string; category: string; shortDescription: string };
+}
+
+export interface ChatConversation {
+  user: UserSummary;
+  /** Only connected innovators can send new messages */
+  connected: boolean;
+  lastMessage?: { body: string; projectTitle?: string; fromMe: boolean; createdAt: string; seq: number };
+  unread: number;
+}
+
+export interface ChatThread {
+  user: UserSummary;
+  connected: boolean;
+  messages: ChatMessage[];
+}
+
+/** One conversation as college, department and admin logins see it (read-only) */
+export interface OversightConversation {
+  a: UserSummary;
+  b: UserSummary;
+  messageCount: number;
+  lastAt: string;
+  lastBody: string;
+}
+
+/**
+ * A cheap summary the page polls every few seconds. When a value changes, the page
+ * fetches the matching data, so new messages and requests appear without a refresh.
+ */
+export interface LivePulse {
+  notifications: { unread: number; sig: string };
+  /** Innovators only */
+  messages?: { unread: number; lastSeq: number };
+  connections?: { pendingIncoming: number; sig: string };
+}

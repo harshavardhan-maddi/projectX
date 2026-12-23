@@ -51,20 +51,25 @@ A fresh deployment contains **no innovations and no users** except the platform 
 
 - **Advertisements** tab: creates ads (picture banner, text, picture + text, or video) for the bottom of the Explore page and/or dashboards, with a click-through link (a page of this site or an https:// address), optional start/end dates, pause/resume and click counts. Ads rotate one at a time and blink for 2 seconds when they appear.
 
+- **Chats** tab: reads every chat on the platform (read-only). Each chat opened is recorded in the activity log.
+
 ### 2. College login
 - Created by the admin. Signs in with its login ID.
 - **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.
+- **Chats** tab: reads (never writes) chats that involve an innovator of its college. Each chat opened is recorded in the activity log.
 - **Departments** tab: adds departments of its own college, each with its **department login** (login ID + password), and deletes departments that have no registered innovators. It cannot touch other colleges.
 
 ### 3. Department login
 - Created by the admin or by its college login. Signs in with its login ID.
 - Read-only **Department Dashboard** (`/institution`): innovators and innovations from that department only.
+- **Chats** tab: reads chats that involve an innovator of that department.
 
 ### 4. Innovator (registered student)
 - Registers at `/signup`, choosing a **college from the admin's list** and then a **department of that college**. Registration is not possible until at least one college has a department.
 - Signs in with their email. Publishes innovations, stars, saves, sends private recommendations, reports content.
 - **My Circle** (`/circle`): sends, accepts and declines connection requests with other innovators (Connect button on their profile, or *Find innovators*, which lists their own college first). The circle's feed shows innovations published by their connections.
-- Shares any published innovation with their whole circle (each connection gets a notification), or to WhatsApp, Telegram, X, LinkedIn, Facebook, email, the phone's share sheet, or by copying the link.
+- Sends any published innovation to connections they choose (search, tick, *Select all*, optional note); it arrives in each one's chat. Also shares to WhatsApp, Telegram, X, LinkedIn, Facebook, email, the phone's share sheet, or by copying the link.
+- **Messages** (`/chat`): chats one-to-one with connected innovators. New messages, connection requests, acceptances, notifications and badges appear within seconds without a page refresh. The chat tells innovators that their college, department and the admin can read it.
 - Anyone signed in can comment on a published innovation; a comment can be deleted by its author, the innovation's creator or an admin. Creators are notified of new comments.
 
 ### Visitor

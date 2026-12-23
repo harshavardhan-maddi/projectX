@@ -13,11 +13,13 @@ import {
   Building2, 
   GraduationCap, 
   ShieldAlert,
+  MessageCircle,
   ArrowLeft
 } from 'lucide-react';
 import { api } from '../services/api';
 import { User, ConnectionStatus } from '../types';
 import { ConnectButton } from '../components/social/ConnectButton';
+import { useLive, useOnChange } from '../context/LiveContext';
 import { useProjects } from '../context/ProjectContext';
 import { useAuth } from '../context/AuthContext';
 import { ProjectCard } from '../components/project/ProjectCard';
@@ -33,6 +35,7 @@ export const StudentProfilePage: React.FC = () => {
   const [connection, setConnection] = useState<{ status: ConnectionStatus; connectionCount: number } | null>(null);
 
   // Where I stand with this innovator, and how many connections they have (innovators only)
+  const [connectionTick, setConnectionTick] = useState(0);
   useEffect(() => {
     if (!id || !isStudent) return setConnection(null);
     let cancelled = false;
@@ -43,7 +46,11 @@ export const StudentProfilePage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, isStudent]);
+  }, [id, isStudent, connectionTick]);
+
+  // They accepted or sent a request: update the button without a refresh
+  const { pulse } = useLive();
+  useOnChange(pulse?.connections?.sig, () => setConnectionTick((t) => t + 1));
 
   useEffect(() => {
     if (!id) return;
@@ -153,7 +160,16 @@ export const StudentProfilePage: React.FC = () => {
               </p>
 
               {!isSelf && profileUser.role === 'student' && connection && (
-                <div className="mt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {connection.status === 'connected' && (
+                    <Link
+                      to={`/chat/${profileUser.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-soil-900 text-white hover:bg-soil-800"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Message
+                    </Link>
+                  )}
                   <ConnectButton
                     userId={profileUser.id}
                     userName={profileUser.name}

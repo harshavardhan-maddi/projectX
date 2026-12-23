@@ -4,6 +4,7 @@ import { Building2, GraduationCap, Search, Users, Layers } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, type InstitutionOverview } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
+import { ChatsPanel } from '../components/oversight/ChatsPanel';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
 import { DepartmentsPanel } from '../components/institution/DepartmentsPanel';
 import { AdSlot } from '../components/ads/AdSlot';
@@ -16,7 +17,7 @@ export const InstitutionDashboardPage: React.FC = () => {
   const { user, isInstitution } = useAuth();
   const [data, setData] = useState<InstitutionOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'projects' | 'innovators' | 'departments' | 'account'>('projects');
+  const [tab, setTab] = useState<'projects' | 'innovators' | 'departments' | 'chats' | 'account'>('projects');
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
 
@@ -107,6 +108,7 @@ export const InstitutionDashboardPage: React.FC = () => {
         {tabBtn('projects', `Innovations (${data?.projects.length ?? 0})`)}
         {tabBtn('innovators', `Innovators (${data?.innovators.length ?? 0})`)}
         {isCollege && tabBtn('departments', 'Departments')}
+        {tabBtn('chats', 'Chats')}
         {tabBtn('account', 'Account')}
       </div>
 
@@ -236,6 +238,16 @@ export const InstitutionDashboardPage: React.FC = () => {
 
       {tab === 'departments' && isCollege && (
         <DepartmentsPanel collegeName={data?.college?.name ?? user.college} />
+      )}
+
+      {tab === 'chats' && (
+        <ChatsPanel
+          scopeLabel={
+            isCollege
+              ? 'Chats that involve an innovator of your college.'
+              : 'Chats that involve an innovator of your department.'
+          }
+        />
       )}
 
       {tab === 'account' && (

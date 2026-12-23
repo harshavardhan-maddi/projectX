@@ -25,7 +25,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, hideFooter = fal
       <main className="flex-1 pb-16 md:pb-0">
         {children}
       </main>
-      {!hideFooter && <Footer />}
+      {/* The chat fills the screen, so no footer under it */}
+      {!hideFooter && !pathname.startsWith('/chat') && <Footer />}
       <MobileBottomNav />
     </div>
   );

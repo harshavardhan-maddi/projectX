@@ -248,3 +248,24 @@ CREATE TABLE IF NOT EXISTS comments (
   CONSTRAINT fk_comments_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
   CONSTRAINT fk_comments_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Chat messages between connected innovators. seq orders messages and lets the page
+-- ask for "anything newer than N". project_id is set when an innovation is sent.
+-- Readable (not writable) by the participants' college and department logins and the admin.
+CREATE TABLE IF NOT EXISTS messages (
+  id            VARCHAR(64)  NOT NULL,
+  seq           BIGINT       NOT NULL AUTO_INCREMENT,
+  sender_id     VARCHAR(64)  NOT NULL,
+  recipient_id  VARCHAR(64)  NOT NULL,
+  body          TEXT         NOT NULL,
+  project_id    VARCHAR(64)  NULL,
+  created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  read_at       DATETIME(3)  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_messages_seq (seq),
+  KEY idx_messages_pair (sender_id, recipient_id, seq),
+  KEY idx_messages_recipient (recipient_id, read_at),
+  CONSTRAINT fk_messages_sender    FOREIGN KEY (sender_id)    REFERENCES users (id)    ON DELETE CASCADE,
+  CONSTRAINT fk_messages_recipient FOREIGN KEY (recipient_id) REFERENCES users (id)    ON DELETE CASCADE,
+  CONSTRAINT fk_messages_project   FOREIGN KEY (project_id)   REFERENCES projects (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

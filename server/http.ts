@@ -51,7 +51,8 @@ export function rateLimit({
   }, windowMs).unref();
 
   return (req, res, next) => {
-    const key = req.ip || 'unknown';
+    // Signed-in requests count per account: many students on one campus Wi-Fi share an IP
+    const key = req.user ? `user:${req.user.id}` : `ip:${req.ip || 'unknown'}`;
     const now = Date.now();
     let entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {

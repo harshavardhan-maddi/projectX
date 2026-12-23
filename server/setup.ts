@@ -70,7 +70,7 @@ function schemaStatements(): string[] {
 
 // ProjectX's own tables, children first (used only for the opt-in reset of an old-version database)
 const PROJECTX_TABLES = [
-  'comments', 'connections', 'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
+  'messages', 'comments', 'connections', 'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
   'likes', 'projects', 'categories', 'users', 'departments', 'colleges',
 ];
 

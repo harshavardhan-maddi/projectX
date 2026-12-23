@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import { Notification } from '../types';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
+import { useLive, useOnChange } from './LiveContext';
 
 interface NotificationContextType {
   notifications: Notification[];
@@ -12,9 +13,6 @@ interface NotificationContextType {
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
-
-// How often to check for new notifications while the tab is open
-const POLL_MS = 60_000;
 
 export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -34,12 +32,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
   useEffect(() => {
     refreshNotifications();
-    if (!user) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') refreshNotifications();
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [refreshNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [refreshNotifications]);
+
+  // New notifications show up within seconds, without a refresh
+  const { pulse } = useLive();
+  useOnChange(pulse?.notifications.sig, refreshNotifications);
 
   const markAsRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));

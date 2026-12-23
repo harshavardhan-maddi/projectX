@@ -2,6 +2,7 @@ import { Router, type Request } from 'express';
 import { query, queryOne, execute, transaction, toJson, type Row } from '../db.js';
 import { PROJECT_SELECT, toProject, RECOMMENDATION_SELECT, toRecommendation, avatarFor } from '../mappers.js';
 import { connectedIds } from './connections.js';
+import { insertMessage } from './messages.js';
 import type { ProjectComment } from '../../src/types/index.js';
 import { newId, requireAuth, requireStudent, logActivity, notify } from '../auth.js';
 import { ah, badRequest, str, optStr, strList, rateLimit } from '../http.js';
@@ -399,32 +400,27 @@ projectsRouter.delete(
   }),
 );
 
-// ---- Share with my circle ------------------------------------------------------
-// An innovator sends a published innovation to all their connections (as a notification).
+// ---- Send to chosen connections ----------------------------------------------------
+// An innovator sends a published innovation to connections they pick. Each one gets it
+// in their chat, with an optional note.
 
 projectsRouter.post(
-  '/:id/share-circle',
+  '/:id/send',
   requireStudent,
-  rateLimit({ windowMs: 60 * 60_000, max: 20, message: 'You have shared a lot recently. Please try again later.' }),
+  rateLimit({ windowMs: 60 * 60_000, max: 30, message: 'You have sent a lot recently. Please try again later.' }),
   ah(async (req, res) => {
     const found = await loadProject(req.params.id, req);
     if (!found || !canView(found.row, req)) return res.status(404).json({ error: 'Project not found' });
-    if (found.row.status !== 'published') return badRequest(res, 'Only published innovations can be shared.');
-    const ids = await connectedIds(req.user!.id);
-    if (!ids.length) return badRequest(res, 'You have no connections yet. Connect with innovators to build your circle.');
-    const mine = found.row.publisher_id === req.user!.id;
-    for (const id of ids) {
-      await notify(id, {
-        title: mine ? 'New innovation in your circle' : 'Shared with your circle',
-        message: mine
-          ? `${req.user!.name} shared their innovation "${found.project.title}" with you.`
-          : `${req.user!.name} shared "${found.project.title}" by ${found.project.publisherName} with you.`,
-        type: 'share',
-        link: `/project/${req.params.id}`,
-      });
-    }
-    await logActivity(req.user, `Shared "${found.project.title}" with their circle`, `${ids.length} connection(s)`, req.ip);
-    res.json({ sharedWith: ids.length });
+    if (found.row.status !== 'published') return badRequest(res, 'Only published innovations can be sent.');
+    const picked = [...new Set(strList(req.body?.userIds, 200))];
+    if (!picked.length) return badRequest(res, 'Choose at least one innovator to send it to.');
+    const mine = new Set(await connectedIds(req.user!.id));
+    const recipients = picked.filter((id) => mine.has(id));
+    if (!recipients.length) return badRequest(res, 'You can only send innovations to innovators you are connected with.');
+    const note = str(req.body?.note, 500);
+    for (const id of recipients) await insertMessage(req.user!.id, id, note, found.row.id);
+    await logActivity(req.user, `Sent "${found.project.title}" to connections`, `${recipients.length} innovator(s)`, req.ip);
+    res.json({ sentTo: recipients.length });
   }),
 );
 

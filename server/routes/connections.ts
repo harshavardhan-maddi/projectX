@@ -12,7 +12,7 @@ connectionsRouter.use(requireStudent);
 /** The two ids in sorted order: one row per pair, whoever sent the request */
 const pair = (a: string, b: string) => (a < b ? [a, b] : [b, a]);
 
-const toSummary = (r: Row): UserSummary => ({
+export const toSummary = (r: Row): UserSummary => ({
   id: r.id,
   name: r.name,
   college: r.college ?? '',
@@ -204,3 +204,9 @@ connectionsRouter.delete(
 );
 
 export { connectedIds };
+
+/** True when the two innovators have an accepted connection */
+export async function areConnected(a: string, b: string): Promise<boolean> {
+  const row = await findPair(a, b);
+  return row?.status === 'accepted';
+}

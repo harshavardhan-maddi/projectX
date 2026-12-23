@@ -24,6 +24,7 @@ import { User, Project, ProjectReport, ActivityLog } from '../types';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { CollegesPanel } from '../components/admin/CollegesPanel';
 import { AdsPanel } from '../components/admin/AdsPanel';
+import { ChatsPanel } from '../components/oversight/ChatsPanel';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
 import { MIN_PASSWORD } from '../context/AuthContext';
 
@@ -40,7 +41,7 @@ export const AdminDashboardPage: React.FC = () => {
   } = useProjects();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'colleges' | 'users' | 'projects' | 'categories' | 'reports' | 'logs' | 'ads'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'colleges' | 'users' | 'projects' | 'categories' | 'reports' | 'logs' | 'ads' | 'chats'>('overview');
 
   // Admin data from the server
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -274,6 +275,16 @@ export const AdminDashboardPage: React.FC = () => {
         >
           Advertisements
         </button>
+        <button
+          onClick={() => setActiveTab('chats')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+            activeTab === 'chats'
+              ? 'bg-sky-600 text-cream-100 shadow-sm'
+              : 'text-soil-700 hover:bg-soil-100'
+          }`}
+        >
+          Chats
+        </button>
       </div>
 
       {/* TAB 1: SYSTEM OVERVIEW */}
@@ -321,6 +332,7 @@ export const AdminDashboardPage: React.FC = () => {
       {activeTab === 'colleges' && <CollegesPanel onChanged={loadAdminData} />}
 
       {activeTab === 'ads' && <AdsPanel />}
+      {activeTab === 'chats' && <ChatsPanel scopeLabel="All chats on the platform." />}
 
       {/* TAB 2: USER MANAGEMENT */}
       {activeTab === 'users' && (

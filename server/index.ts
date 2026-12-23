@@ -16,6 +16,7 @@ import { adsRouter, adminAdsRouter } from './routes/ads.js';
 import { connectionsRouter } from './routes/connections.js';
 import { messagesRouter, liveRouter, oversightRouter } from './routes/messages.js';
 import { sarvaRouter } from './routes/sarva.js';
+import { pushRouter } from './routes/push.js';
 
 const app = express();
 
@@ -92,6 +93,7 @@ app.use('/api/messages', messagesRouter);
 app.use('/api/live', liveRouter);
 app.use('/api/oversight/chats', oversightRouter);
 app.use('/api/sarva', sarvaRouter);
+app.use('/api/push', pushRouter);
 app.use('/api/admin/ads', adminAdsRouter);
 app.use('/api/admin', adminInstitutionsRouter);
 app.use('/api/admin', adminRouter);
@@ -114,7 +116,8 @@ if (distDir) {
       index: false,
       maxAge: '1y', // hashed asset filenames
       setHeaders: (res, file) => {
-        if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+        // Pages, the notification worker and the manifest must always be the latest version
+        if (/\.html$|[\\/](sw\.js|manifest\.json)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
       },
     }),
   );

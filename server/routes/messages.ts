@@ -3,6 +3,7 @@ import { query, queryOne, execute, type Row } from '../db.js';
 import { newId, requireAuth, requireStudent, logActivity } from '../auth.js';
 import { ah, badRequest, str, rateLimit } from '../http.js';
 import { toSummary, connectedIds, areConnected } from './connections.js';
+import { pushToUser } from '../push.js';
 import type {
   ChatConversation,
   ChatMessage,
@@ -54,7 +55,20 @@ export async function insertMessage(
     projectId,
   ]);
   const row = await queryOne<Row>(`${MESSAGE_SELECT} WHERE m.id = ?`, [id]);
+  void pushMessage(senderId, recipientId, body, row?.project_title as string | undefined);
   return toMessage(row!);
+}
+
+/** The new message on the recipient's devices; one notification per chat, updated as messages arrive */
+async function pushMessage(senderId: string, recipientId: string, body: string, projectTitle?: string) {
+  const sender = await queryOne<Row>('SELECT name FROM users WHERE id = ?', [senderId]).catch(() => undefined);
+  const text = body || (projectTitle ? `💡 Sent you an innovation: ${projectTitle}` : 'Sent you an innovation');
+  await pushToUser(recipientId, {
+    title: (sender?.name as string) || 'New message',
+    body: body && projectTitle ? `💡 ${projectTitle}: ${body}` : text,
+    url: `/chat/${senderId}`,
+    tag: `chat-${senderId}`,
+  });
 }
 
 /** Messages between two people: the latest 200, or those after `after` */

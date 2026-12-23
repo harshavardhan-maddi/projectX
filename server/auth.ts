@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { queryOne, execute, type Row } from './db.js';
+import { pushLater } from './push.js';
 
 export type UserRole = 'student' | 'department' | 'college' | 'admin';
 
@@ -125,4 +126,6 @@ export async function notify(
     'INSERT INTO notifications (id, user_id, title, message, type, link) VALUES (?, ?, ?, ?, ?, ?)',
     [newId('notif'), userId, n.title, n.message, n.type, n.link ?? null],
   );
+  // Also on their phone or computer, if they turned device notifications on
+  pushLater(userId, { title: n.title, body: n.message, url: n.link ?? '/notifications', tag: n.type });
 }

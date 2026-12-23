@@ -153,6 +153,12 @@ export const api = {
 
   /** Small summary polled every few seconds so pages update without a refresh */
   live: () => get<LivePulse>('/live'),
+  /** Notifications on this device */
+  push: {
+    key: () => get<{ publicKey: string }>('/push/key'),
+    subscribe: (subscription: PushSubscriptionJSON, test = false) => post<{ ok: true }>('/push/subscribe', { subscription, test }),
+    unsubscribe: (endpoint: string) => post<{ ok: true }>('/push/unsubscribe', { endpoint }),
+  },
 
   /** College, department and admin logins: read-only view of chats in their scope */
   oversight: {

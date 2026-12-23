@@ -4,6 +4,7 @@ import { Bell, CheckCheck, Heart, MessageSquare, AlertCircle, Award, MessageCirc
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
+import { DeviceNotifications } from '../components/notifications/DeviceNotifications';
 
 export const NotificationsPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -64,6 +65,8 @@ export const NotificationsPage: React.FC = () => {
           </button>
         )}
       </div>
+
+      <DeviceNotifications />
 
       {notifications.length === 0 ? (
         <div className="bg-white border border-soil-200 rounded-2xl p-8 shadow-subtle">

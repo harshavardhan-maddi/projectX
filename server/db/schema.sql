@@ -269,3 +269,28 @@ CREATE TABLE IF NOT EXISTS messages (
   CONSTRAINT fk_messages_recipient FOREIGN KEY (recipient_id) REFERENCES users (id)    ON DELETE CASCADE,
   CONSTRAINT fk_messages_project   FOREIGN KEY (project_id)   REFERENCES projects (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Devices (browsers, phones) that turned on notifications. A device belongs to whoever
+-- signed in on it last; it is removed when they sign out or the browser drops it.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id             VARCHAR(64)  NOT NULL,
+  user_id        VARCHAR(64)  NOT NULL,
+  endpoint       TEXT         NOT NULL,
+  endpoint_hash  CHAR(64)     NOT NULL,
+  p256dh         VARCHAR(255) NOT NULL,
+  auth           VARCHAR(255) NOT NULL,
+  created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_push_endpoint (endpoint_hash),
+  KEY idx_push_user (user_id),
+  CONSTRAINT fk_push_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Values the server makes for itself once and keeps, such as the push notification keys.
+CREATE TABLE IF NOT EXISTS app_settings (
+  name        VARCHAR(64)  NOT NULL,
+  value       TEXT         NOT NULL,
+  updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

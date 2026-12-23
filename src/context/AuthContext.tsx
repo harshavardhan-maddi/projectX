@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { User, Role, UserPrivacySettings } from '../types';
 import { api, type SignupData } from '../services/api';
+import { unlinkPush } from '../services/push';
 
 export const MIN_PASSWORD = 8;
 
@@ -89,6 +90,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     try {
+      // This device should not keep getting this person's notifications
+      await unlinkPush().catch(() => undefined);
       await api.auth.logout();
     } finally {
       setUser(null);

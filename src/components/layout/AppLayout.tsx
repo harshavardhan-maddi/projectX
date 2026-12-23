@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { MobileBottomNav } from './MobileBottomNav';
+import { PushPrompt } from '../notifications/PushPrompt';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, hideFooter = fal
       {/* The chat fills the screen, so no footer under it */}
       {!hideFooter && !pathname.startsWith('/chat') && <Footer />}
       <MobileBottomNav />
+      <PushPrompt />
     </div>
   );
 };

@@ -53,6 +53,8 @@ A fresh deployment contains **no innovations and no users** except the platform 
 
 - **Chats** tab: reads every chat on the platform (read-only). Each chat opened is recorded in the activity log.
 
+- **Sarva** (the *Ask Sarva* button on the projects page): an assistant (rule-based, no AI service, free to run) that does admin work from short commands like *suspend Ravi Kumar* or *change login of JNTU CSE to JNTUCSE2*, such as changing a person's sign-in email or login ID, renaming, suspending or deleting accounts, and updating or deleting innovations. Every change is shown first and runs only after the admin presses **Confirm**; it is written to the activity log. Sarva cannot change passwords, the admin account, or colleges and departments.
+
 ### 2. College login
 - Created by the admin. Signs in with its login ID.
 - **College Dashboard** (`/institution`): every innovator and innovation from that college, filterable by department.
@@ -70,6 +72,7 @@ A fresh deployment contains **no innovations and no users** except the platform 
 - **My Circle** (`/circle`): sends, accepts and declines connection requests with other innovators (Connect button on their profile, or *Find innovators*, which lists their own college first). The circle's feed shows innovations published by their connections.
 - Sends any published innovation to connections they choose (search, tick, *Select all*, optional note); it arrives in each one's chat. Also shares to WhatsApp, Telegram, X, LinkedIn, Facebook, email, the phone's share sheet, or by copying the link.
 - **Messages** (`/chat`): chats one-to-one with connected innovators. New messages, connection requests, acceptances, notifications and badges appear within seconds without a page refresh. The chat tells innovators that their college, department and the admin can read it.
+- **Sarva** (the *Ask Sarva* button on the projects page) greets them by name and answers questions about published innovations and innovators' public profiles (search by words, category or college, most starred, latest, details, innovators, how-to). It is rule-based, with no AI service, so it costs nothing to run. It never reveals emails, phone numbers, roll numbers, chats, drafts or admin information, and it cannot change anything.
 - Anyone signed in can comment on a published innovation; a comment can be deleted by its author, the innovation's creator or an admin. Creators are notified of new comments.
 
 ### Visitor

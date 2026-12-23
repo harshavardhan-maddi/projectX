@@ -22,8 +22,17 @@ import type {
   OversightConversation,
 } from '../types';
 
+export interface SarvaReply {
+  reply: string;
+  /** Buttons that send a ready-made message */
+  choices?: { label: string; message: string }[];
+  /** Changes waiting for the admin's Confirm */
+  pending?: { actions: { summary: string; danger: boolean }[] };
+  changed?: boolean;
+}
+
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public data?: Record<string, unknown> | null) {
     super(message);
   }
 }
@@ -42,7 +51,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     throw new ApiError('Cannot reach the server. Check your internet connection and try again.', 0);
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data);
   return data as T;
 }
 
@@ -133,6 +142,13 @@ export const api = {
     thread: (userId: string, after?: number) =>
       get<ChatThread>(`/messages/${encodeURIComponent(userId)}${after !== undefined ? `?after=${after}` : ''}`),
     send: (userId: string, body: string) => post<ChatMessage>(`/messages/${encodeURIComponent(userId)}`, { body }),
+  },
+
+  /** Sarva, the rule-based assistant (innovators: public info; admin: also makes changes after confirmation) */
+  sarva: {
+    status: () => get<{ available: boolean; role: 'student' | 'admin' | null }>('/sarva/status'),
+    send: (body: { message?: string; approve?: boolean }) =>
+      post<SarvaReply>('/sarva', body),
   },
 
   /** Small summary polled every few seconds so pages update without a refresh */

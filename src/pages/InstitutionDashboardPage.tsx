@@ -6,6 +6,7 @@ import { api, type InstitutionOverview } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { ChatsPanel } from '../components/oversight/ChatsPanel';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
+import { DeleteAccountCard } from '../components/account/DeleteAccountCard';
 import { DepartmentsPanel } from '../components/institution/DepartmentsPanel';
 import { AdSlot } from '../components/ads/AdSlot';
 
@@ -251,8 +252,9 @@ export const InstitutionDashboardPage: React.FC = () => {
       )}
 
       {tab === 'account' && (
-        <div className="max-w-3xl">
+        <div className="max-w-3xl space-y-6">
           <ChangePasswordCard />
+          <DeleteAccountCard />
         </div>
       )}
 

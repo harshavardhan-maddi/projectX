@@ -106,6 +106,7 @@ export const api = {
     login: (identifier: string, password: string) => post<{ user: User }>('/auth/login', { identifier, password }),
     signup: (data: SignupData) => post<{ user: User }>('/auth/signup', data),
     logout: () => post<{ ok: true }>('/auth/logout'),
+    deleteAccount: (password: string) => post<{ ok: true }>('/auth/me/delete', { password }),
     changePassword: (currentPassword: string, newPassword: string) =>
       put<{ ok: true }>('/auth/me/password', { currentPassword, newPassword }),
     forgotPassword: (email: string) => post<{ message: string }>('/auth/forgot-password', { email }),
@@ -142,6 +143,11 @@ export const api = {
     thread: (userId: string, after?: number) =>
       get<ChatThread>(`/messages/${encodeURIComponent(userId)}${after !== undefined ? `?after=${after}` : ''}`),
     send: (userId: string, body: string) => post<ChatMessage>(`/messages/${encodeURIComponent(userId)}`, { body }),
+    /** Erases one of my messages for both of us */
+    remove: (userId: string, messageId: string) =>
+      del<{ ok: true }>(`/messages/${encodeURIComponent(userId)}/messages/${encodeURIComponent(messageId)}`),
+    /** Erases the whole chat for both of us */
+    removeChat: (userId: string) => del<{ deleted: number }>(`/messages/${encodeURIComponent(userId)}`),
   },
 
   /** Sarva, the rule-based assistant (innovators: public info; admin: also makes changes after confirmation) */

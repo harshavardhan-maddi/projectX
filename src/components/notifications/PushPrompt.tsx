@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BellRing, X, Share } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { pushState, syncPush, turnOnPush, type PushState } from '../../services/push';
@@ -17,6 +17,7 @@ const dismissedRecently = () => Date.now() - Number(localStorage.getItem(DISMISS
 export const PushPrompt: React.FC = () => {
   const { user, isStudent } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [state, setState] = useState<PushState>(() => pushState());
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,8 @@ export const PushPrompt: React.FC = () => {
     return () => clearTimeout(t);
   }, [isStudent, user?.id]);
 
-  if (!show) return null;
+  // Not over an open chat, where it would cover the message box
+  if (!show || pathname.startsWith('/chat/')) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISSED, String(Date.now()));

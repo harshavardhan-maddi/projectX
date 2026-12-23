@@ -312,6 +312,7 @@ export interface OversightConversation {
 export interface LivePulse {
   notifications: { unread: number; sig: string };
   /** Innovators only */
-  messages?: { unread: number; lastSeq: number };
+  /** version goes up when messages in my chats were deleted */
+  messages?: { unread: number; lastSeq: number; version?: number };
   connections?: { pendingIncoming: number; sig: string };
 }

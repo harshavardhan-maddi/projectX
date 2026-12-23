@@ -147,6 +147,30 @@ authRouter.post(
   }),
 );
 
+// Delete my own account, after re-entering the password. Everything that belongs to it
+// (innovations, stars, comments, chats, connections, notifications) is deleted with it.
+authRouter.post(
+  '/me/delete',
+  authLimiter,
+  requireAuth,
+  ah(async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const row = await getUserRow(req.user!.id);
+    if (!row) return res.status(404).json({ error: 'Account not found.' });
+    if (row.role === 'admin') {
+      return res.status(403).json({ error: 'The admin account cannot be deleted: ProjectX needs an administrator.' });
+    }
+    if (!password || !(await bcrypt.compare(password, row.password_hash))) {
+      return res.status(401).json({ error: 'Password is incorrect.' });
+    }
+    await execute('DELETE FROM users WHERE id = ?', [row.id]);
+    // The log keeps the name only: the account itself is gone
+    await logActivity({ id: null, name: row.name }, 'Deleted their own account', row.role === 'student' ? 'innovator' : `${row.role} login`, req.ip);
+    clearSessionCookie(res);
+    res.json({ ok: true });
+  }),
+);
+
 authRouter.post('/logout', async (req, res) => {
   if (req.user) await logActivity(req.user, 'Logged out', '', req.ip);
   clearSessionCookie(res);

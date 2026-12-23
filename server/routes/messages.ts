@@ -84,6 +84,15 @@ async function threadMessages(a: string, b: string, after: number | null): Promi
   return rows.reverse().map(toMessage);
 }
 
+/**
+ * Goes up when messages of a person's chats are deleted, so their open chat reloads.
+ * Kept in memory: after a restart it starts again at 0, which just causes one reload.
+ */
+const chatVersions = new Map<string, number>();
+const bumpChats = (...userIds: string[]) => {
+  for (const id of userIds) chatVersions.set(id, (chatVersions.get(id) ?? 0) + 1);
+};
+
 const afterParam = (v: unknown): number | null => {
   const n = Number(v);
   return v !== undefined && v !== '' && Number.isInteger(n) && n >= 0 ? n : null;
@@ -170,6 +179,40 @@ messagesRouter.get(
   }),
 );
 
+// Delete one of my own messages: it is erased for both of us (and from the staff view)
+messagesRouter.delete(
+  '/:userId/messages/:messageId',
+  ah(async (req, res) => {
+    const me = req.user!.id;
+    const otherId = String(req.params.userId);
+    const r = await execute('DELETE FROM messages WHERE id = ? AND sender_id = ? AND recipient_id = ?', [
+      req.params.messageId,
+      me,
+      otherId,
+    ]);
+    if (!r.affectedRows) return res.status(404).json({ error: 'Message not found. You can only delete messages you sent.' });
+    bumpChats(me, otherId);
+    res.json({ ok: true });
+  }),
+);
+
+// Delete the whole chat with someone: every message between us is erased, for both of us
+messagesRouter.delete(
+  '/:userId',
+  ah(async (req, res) => {
+    const me = req.user!.id;
+    const otherId = String(req.params.userId);
+    if (otherId === me) return badRequest(res, 'That is not a chat.');
+    const r = await execute(
+      'DELETE FROM messages WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)',
+      [me, otherId, otherId, me],
+    );
+    bumpChats(me, otherId);
+    if (r.affectedRows) await logActivity(req.user, 'Deleted a chat', `${r.affectedRows} message(s)`, req.ip);
+    res.json({ deleted: r.affectedRows });
+  }),
+);
+
 messagesRouter.post(
   '/:userId',
   rateLimit({ windowMs: 60_000, max: 40, message: 'You are sending messages too fast. Please wait a moment.' }),
@@ -224,7 +267,7 @@ liveRouter.get(
           [me, me, me],
         ),
       ]);
-      pulse.messages = { unread: Number(m?.unread) || 0, lastSeq: Number(m?.last_seq) || 0 };
+      pulse.messages = { unread: Number(m?.unread) || 0, lastSeq: Number(m?.last_seq) || 0, version: chatVersions.get(me) ?? 0 };
       pulse.connections = {
         pendingIncoming: Number(c?.incoming) || 0,
         sig: [c?.total, c?.incoming, c?.accepted, c?.last_created && iso(c.last_created), c?.last_accepted && iso(c.last_accepted)].join(':'),

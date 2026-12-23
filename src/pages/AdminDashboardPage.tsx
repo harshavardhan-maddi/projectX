@@ -26,6 +26,7 @@ import { CollegesPanel } from '../components/admin/CollegesPanel';
 import { AdsPanel } from '../components/admin/AdsPanel';
 import { ChatsPanel } from '../components/oversight/ChatsPanel';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
+import { DeleteAccountCard } from '../components/account/DeleteAccountCard';
 import { MIN_PASSWORD } from '../context/AuthContext';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -325,6 +326,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <ChangePasswordCard />
+          <DeleteAccountCard />
         </div>
       )}
 

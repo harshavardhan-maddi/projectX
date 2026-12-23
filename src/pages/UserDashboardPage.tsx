@@ -29,6 +29,7 @@ import { Recommendation, Project } from '../types';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { ChangePasswordCard } from '../components/account/ChangePasswordCard';
+import { DeleteAccountCard } from '../components/account/DeleteAccountCard';
 
 export const UserDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -848,8 +849,9 @@ export const UserDashboardPage: React.FC = () => {
           )}
 
           {activeTab === 'settings' && (
-            <div className="mt-6">
+            <div className="mt-6 space-y-6">
               <ChangePasswordCard />
+              <DeleteAccountCard />
             </div>
           )}
 

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Send, Eye, Lightbulb } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send, Eye, Lightbulb, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLive, useOnChange } from '../context/LiveContext';
 import { api } from '../services/api';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
 import { CircleShell } from '../components/social/CircleShell';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import type { ChatConversation, ChatMessage, ChatThread } from '../types';
 
 const MAX = 2000;
@@ -43,7 +44,10 @@ export const MessageList: React.FC<{
   /** Whose messages go on the right */
   rightId: string;
   nameOf?: (id: string) => string;
-}> = ({ messages, rightId, nameOf }) => {
+  /** Lets the person delete their own messages: tap one, then Delete */
+  onDelete?: (m: ChatMessage) => void;
+}> = ({ messages, rightId, nameOf, onDelete }) => {
+  const [picked, setPicked] = useState<string | null>(null);
   let lastDay = '';
   return (
     <ol className="space-y-1.5">
@@ -65,9 +69,17 @@ export const MessageList: React.FC<{
             )}
             <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div
+                onClick={
+                  onDelete && mine
+                    ? (e) => {
+                        if ((e.target as HTMLElement).closest('a')) return; // the innovation link still opens
+                        setPicked((p) => (p === m.id ? null : m.id));
+                      }
+                    : undefined
+                }
                 className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 shadow-sm ${
                   mine ? 'bg-sky-600 text-white rounded-br-md' : 'bg-white border border-soil-200 text-soil-900 rounded-bl-md'
-                }`}
+                } ${onDelete && mine ? 'cursor-pointer select-none' : ''} ${picked === m.id ? 'ring-2 ring-sky-300 ring-offset-1' : ''}`}
               >
                 {m.project && (
                   <Link
@@ -91,6 +103,28 @@ export const MessageList: React.FC<{
                 <p className={`text-[10px] mt-0.5 text-right ${mine ? 'text-sky-100' : 'text-soil-400'}`}>{timeOf(m.createdAt)}</p>
               </div>
             </div>
+            {onDelete && picked === m.id && (
+              <div className="flex justify-end gap-1.5 mt-1">
+                <button
+                  type="button"
+                  onClick={() => setPicked(null)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-soil-600 bg-white border border-soil-200 hover:bg-soil-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPicked(null);
+                    onDelete(m);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Delete for everyone
+                </button>
+              </div>
+            )}
           </li>
         );
       })}
@@ -130,6 +164,8 @@ export const ChatPage: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [confirmChat, setConfirmChat] = useState(false);
+  const [deletingChat, setDeletingChat] = useState(false);
   const threadUser = useRef<string | undefined>(undefined);
   const threadRef = useRef<ChatThread | null>(null);
   threadRef.current = thread;
@@ -186,6 +222,49 @@ export const ChatPage: React.FC = () => {
       .catch(() => undefined);
   }, [loadConversations, refresh, user?.id]);
   useOnChange(pulse?.messages?.lastSeq, fetchNew);
+  // Messages were deleted (by me elsewhere, or by them): reload the open chat in full
+  const reloadThread = useCallback(() => {
+    loadConversations();
+    const id = threadUser.current;
+    if (!id) return;
+    api.messages
+      .thread(id)
+      .then((t) => threadUser.current === id && setThread(t))
+      .catch(() => undefined);
+  }, [loadConversations]);
+  useOnChange(pulse?.messages?.version, reloadThread);
+
+  const deleteMessage = async (m: ChatMessage) => {
+    const id = threadUser.current;
+    if (!id) return;
+    // Gone at once; put back if the server says no
+    setThread((cur) => (cur ? { ...cur, messages: cur.messages.filter((x) => x.id !== m.id) } : cur));
+    setSendError('');
+    try {
+      await api.messages.remove(id, m.id);
+      loadConversations();
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Could not delete the message.');
+      reloadThread();
+    }
+  };
+
+  const deleteChat = async () => {
+    if (!userId) return;
+    setDeletingChat(true);
+    try {
+      await api.messages.removeChat(userId);
+      setConfirmChat(false);
+      setThread((cur) => (cur ? { ...cur, messages: [] } : cur));
+      loadConversations();
+      navigate('/chat');
+    } catch (err) {
+      setConfirmChat(false);
+      setSendError(err instanceof Error ? err.message : 'Could not delete the chat.');
+    } finally {
+      setDeletingChat(false);
+    }
+  };
   // Connected or disconnected meanwhile: refresh who can be messaged
   useOnChange(pulse?.connections?.sig, fetchNew);
 
@@ -317,6 +396,17 @@ export const ChatPage: React.FC = () => {
                     </span>
                   </Link>
                 )}
+                {thread && thread.messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmChat(true)}
+                    className="ml-auto p-2 rounded-lg text-soil-500 hover:text-red-600 hover:bg-red-50"
+                    aria-label="Delete chat"
+                    title="Delete chat"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <p className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-amber-900 bg-amber-50 border-b border-amber-100 text-center">
@@ -330,7 +420,10 @@ export const ChatPage: React.FC = () => {
                 {thread && thread.messages.length === 0 && (
                   <p className="text-sm text-soil-500 text-center mt-8">No messages yet. Say hello to {thread.user.name.split(' ')[0]}!</p>
                 )}
-                {thread && user && <MessageList messages={thread.messages} rightId={user.id} />}
+                {thread && thread.messages.length > 0 && (
+                  <p className="text-[11px] text-soil-400 text-center mb-2">Tap your message to delete it.</p>
+                )}
+                {thread && user && <MessageList messages={thread.messages} rightId={user.id} onDelete={deleteMessage} />}
               </div>
 
               {thread && (thread.connected ? (
@@ -380,6 +473,16 @@ export const ChatPage: React.FC = () => {
           )}
         </section>
       </div>
+      <ConfirmDialog
+        open={confirmChat}
+        title="Delete this chat?"
+        message={`All messages between you and ${header?.name ?? 'this innovator'} will be deleted for both of you. This cannot be undone.`}
+        confirmLabel="Delete chat"
+        danger
+        busy={deletingChat}
+        onConfirm={deleteChat}
+        onCancel={() => setConfirmChat(false)}
+      />
     </CircleShell>
   );
 };

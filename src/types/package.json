@@ -1,0 +1,5 @@
+{
+  "//": "Shared with the server (see tsconfig.server.json): compile as ES modules like server/",
+  "type": "module",
+  "private": true
+}

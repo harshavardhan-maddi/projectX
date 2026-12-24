@@ -14,6 +14,9 @@ import {
 } from '../auth.js';
 import { ah, badRequest, str, optStr, rateLimit } from '../http.js';
 
+/** Date of the Privacy Policy now shown at signup (src/pages/PrivacyPolicyPage.tsx) */
+const PRIVACY_POLICY_VERSION = '2026-12-24';
+
 export const MIN_PASSWORD = 8;
 
 export const authRouter = Router();
@@ -92,6 +95,7 @@ authRouter.post(
       return badRequest(res, 'Please fill in all required fields');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return badRequest(res, 'Please enter a valid email address');
+    if (b.acceptedPrivacy !== true) return badRequest(res, 'Please read and accept the Privacy Policy to create an account.');
     if (password.length < MIN_PASSWORD) {
       return badRequest(res, `Password must be at least ${MIN_PASSWORD} characters`);
     }
@@ -141,6 +145,8 @@ authRouter.post(
       link: '/dashboard',
     });
     await logActivity({ id, name }, 'Signed up as new innovator', `${dept.college_name} / ${dept.department_name}`, req.ip);
+    // A record of the consent, with the version of the policy they agreed to
+    await logActivity({ id, name }, 'Accepted the Privacy Policy', `Version ${PRIVACY_POLICY_VERSION}`, req.ip);
 
     setSessionCookie(res, id);
     res.status(201).json({ user: toUser((await getUserRow(id))!) });

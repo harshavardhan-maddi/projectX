@@ -9,6 +9,15 @@ import { AuthShell, AuthField, AuthSelect, AuthSubmit, AuthError, withRedirect }
 
 const iconCls = 'w-[18px] h-[18px]';
 
+/** What signing up collects, and why (the full text is on /privacy-policy) */
+const DATA_USES: [string, string][] = [
+  ['Name, college, department and roll number', 'to create your innovator profile and link you to your college and department.'],
+  ['Email and password', 'to sign you in. Your password is stored only in scrambled (hashed) form.'],
+  ['Mobile number (optional)', 'kept private unless you choose to show it.'],
+  ['Your innovations, comments and chats', 'to show your work on ProjectX. Your college, department and the admin can read chats, for safety.'],
+  ['Sign-in cookie and IP address', 'to keep you signed in and protect your account.'],
+];
+
 export const SignupPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const redirectUrl = searchParams.get('redirect') || '/';
@@ -25,6 +34,7 @@ export const SignupPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +65,10 @@ export const SignupPage: React.FC = () => {
       setError(`Password must be at least ${MIN_PASSWORD} characters long.`);
       return;
     }
+    if (!acceptedPrivacy) {
+      setError('Please read and accept the Privacy Policy to create your account.');
+      return;
+    }
 
     setLoading(true);
     const result = await signup({
@@ -65,6 +79,7 @@ export const SignupPage: React.FC = () => {
       email,
       mobile: mobile || undefined,
       password,
+      acceptedPrivacy,
     });
     setLoading(false);
 
@@ -193,6 +208,40 @@ export const SignupPage: React.FC = () => {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 icon={<Lock className={iconCls} />}
               />
+            </div>
+
+            <div className="rounded-xl bg-white/90 border border-soil-200 p-3 text-[13px] text-soil-800">
+              <details className="group">
+                <summary className="cursor-pointer select-none font-semibold text-soil-900 list-none flex items-center justify-between">
+                  What we collect and why
+                  <span className="text-xs text-sky-700 group-open:hidden">Show</span>
+                  <span className="text-xs text-sky-700 hidden group-open:inline">Hide</span>
+                </summary>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-soil-700">
+                  {DATA_USES.map(([what, why]) => (
+                    <li key={what}>
+                      <b className="text-soil-900">{what}:</b> {why}
+                    </li>
+                  ))}
+                  <li>We never sell your data or show ads based on it. You can delete your account anytime in Privacy &amp; Settings.</li>
+                </ul>
+              </details>
+              <label className="mt-2.5 flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedPrivacy}
+                  onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#C94A4A] shrink-0"
+                />
+                <span>
+                  I have read and agree to the{' '}
+                  <Link to="/privacy-policy" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
             </div>
 
             <div className="pt-2">

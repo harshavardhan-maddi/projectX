@@ -72,6 +72,8 @@ export interface SignupData {
   rollNumber: string;
   mobile?: string;
   password: string;
+  /** Ticked "I agree to the Privacy Policy" */
+  acceptedPrivacy: boolean;
 }
 
 export interface InstitutionOverview {

@@ -95,6 +95,13 @@ export const LoginPage: React.FC = () => {
               <AuthSubmit loading={loading} loadingText="Signing you in...">
                 Let&rsquo;s Explore
               </AuthSubmit>
+              <p className="mt-2 text-center text-[11px] text-soil-700">
+                By signing in you agree to our{' '}
+                <Link to="/privacy-policy" target="_blank" rel="noopener" className="font-semibold underline hover:text-sky-700">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </div>
           </form>
 

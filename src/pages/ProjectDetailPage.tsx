@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
+  Users,
+  Crown,
   Heart, 
   Bookmark, 
   AlertTriangle, 
@@ -336,6 +338,48 @@ export const ProjectDetailPage: React.FC = () => {
               <p className="text-xs text-soil-500">No links shared for this innovation.</p>
             )}
           </div>
+
+          {/* --- TEAM --- */}
+          {project.isTeamProject && !!project.teamMembers?.length && (
+            <div className="bg-white border border-soil-200 rounded-2xl p-6 shadow-subtle space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-soil-900 font-display border-b border-soil-100 pb-2 flex items-center gap-2">
+                <Users className="w-4 h-4 text-sky-600" />
+                Team ({project.teamMembers.length})
+              </h3>
+              <ul className="space-y-2.5">
+                {project.teamMembers.map((m, i) => {
+                  const avatar = m.isLeader ? project.publisherAvatar : m.avatarUrl;
+                  const body = (
+                    <>
+                      <div className="w-9 h-9 rounded-full bg-soil-200 overflow-hidden border border-soil-200 shrink-0 flex items-center justify-center text-xs font-bold text-soil-700">
+                        {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : m.name[0]}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-soil-900 truncate">{m.name}</p>
+                        <p className="text-[11px] text-soil-500 truncate">{m.department}</p>
+                      </div>
+                      {m.isLeader && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                          <Crown className="w-3 h-3" /> Leader
+                        </span>
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={m.userId ?? i}>
+                      {m.userId ? (
+                        <Link to={`/profile/${m.userId}`} className="flex items-center gap-3 rounded-lg -m-1 p-1 hover:bg-soil-50">
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className="flex items-center gap-3">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           {/* --- SECTION 7: PUBLISHER PROFILE INFORMATION --- */}
           <div className="bg-white border border-soil-200 rounded-2xl p-6 shadow-subtle space-y-4">

@@ -89,6 +89,8 @@ const PublishProjectForm: React.FC = () => {
           liveUrl: '',
           tools: [],
           technologies: [],
+          isTeamProject: false,
+          teamMembers: [],
         }}
         categories={categories}
         submitLabel="Publish"

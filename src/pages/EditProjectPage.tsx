@@ -73,6 +73,10 @@ export const EditProjectPage: React.FC = () => {
           liveUrl: project.liveUrl ?? '',
           tools: project.tools ?? [],
           technologies: project.technologies ?? [],
+          isTeamProject: project.isTeamProject,
+          teamMembers: (project.teamMembers ?? [])
+            .filter((m) => !m.isLeader && m.userId)
+            .map((m) => ({ id: m.userId!, name: m.name, college: m.college ?? '', department: m.department, avatarUrl: m.avatarUrl })),
         }}
         categories={categories}
         submitLabel="Save Changes"

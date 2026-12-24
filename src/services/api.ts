@@ -180,6 +180,8 @@ export const api = {
   connections: {
     overview: () => get<ConnectionsOverview>('/connections'),
     suggestions: () => get<UserSummary[]>('/connections/suggestions'),
+    /** Innovators by full email address or by name (for adding team mates) */
+    search: (q: string) => get<UserSummary[]>(`/connections/search?q=${encodeURIComponent(q)}`),
     feed: () => get<Project[]>('/connections/feed'),
     status: (userId: string) =>
       get<{ status: ConnectionStatus; connectionCount: number }>(`/connections/status/${encodeURIComponent(userId)}`),

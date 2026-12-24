@@ -64,6 +64,8 @@ export interface TeamMember {
   rollNumber: string;
   department: string;
   email?: string;
+  college?: string;
+  avatarUrl?: string;
   isLeader?: boolean;
   userId?: string; // If registered on platform
 }
@@ -83,6 +85,10 @@ export interface ProjectInput {
   liveUrl?: string;
   tools: string[];
   technologies: string[];
+  /** Published by a team (the publisher leads it) or by one innovator */
+  isTeamProject?: boolean;
+  /** The team mates, not counting the publisher */
+  teamMembers?: UserSummary[];
 }
 
 export interface Project {

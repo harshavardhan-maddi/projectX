@@ -102,6 +102,36 @@ connectionsRouter.get(
   }),
 );
 
+/**
+ * Find innovators to add as team mates. A full email address matches exactly
+ * (emails are not searchable by parts, so they stay private); anything else
+ * matches names. My connections come first. Never returns emails.
+ */
+const searchLimit = rateLimit({ windowMs: 60_000, max: 60, message: 'Too many searches. Please wait a minute.' });
+connectionsRouter.get(
+  '/search',
+  searchLimit,
+  ah(async (req, res) => {
+    const me = req.user!.id;
+    const q = String(req.query.q ?? '').trim().slice(0, 120);
+    if (q.length < 2) return res.json([]);
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q);
+    const where = isEmail ? 'LOWER(u.email) = LOWER(?)' : "u.name LIKE CONCAT('%', ?, '%')";
+    const like = isEmail ? q : q.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const rows = await query<Row>(
+      `SELECT u.id, u.name, u.college, u.department, u.avatar_url, u.role,
+              EXISTS (SELECT 1 FROM connections c WHERE c.status = 'accepted'
+                      AND ((c.user_low = u.id AND c.user_high = ?) OR (c.user_high = u.id AND c.user_low = ?))) AS connected
+       FROM users u
+       WHERE u.role = 'student' AND u.status = 'active' AND u.id <> ? AND ${where}
+       ORDER BY connected DESC, (u.college_id <=> ?) DESC, u.name
+       LIMIT 10`,
+      [me, me, me, like, req.user!.collegeId],
+    );
+    res.json(rows.map(toSummary));
+  }),
+);
+
 // Published innovations from my connections
 connectionsRouter.get(
   '/feed',

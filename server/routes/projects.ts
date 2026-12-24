@@ -90,6 +90,80 @@ async function projectColumns(
   return { cols };
 }
 
+/** A team has 1 to MAX_TEAMMATES innovators besides the publisher. */
+export const MAX_TEAMMATES = 5;
+
+/**
+ * The team part of an innovation: isTeamProject plus teamMembers (innovator ids, or
+ * { id } objects). Every teammate must be an active innovator other than the
+ * publisher. Stored as a snapshot with the publisher first, as the team leader.
+ * partial: only when isTeamProject or teamMembers is in the request (editing).
+ */
+async function teamColumns(
+  b: any,
+  publisher: { id: string; name: string; college?: string; department?: string },
+  { partial }: { partial: boolean },
+): Promise<{ cols: Record<string, unknown>; memberIds: string[] } | { error: string }> {
+  if (partial && !('isTeamProject' in b) && !('teamMembers' in b)) return { cols: {}, memberIds: [] };
+  if (b.isTeamProject !== true) return { cols: { is_team_project: 0, team_members: null }, memberIds: [] };
+
+  const raw: unknown[] = Array.isArray(b.teamMembers) ? b.teamMembers : [];
+  const ids = [...new Set(raw.map((m: any) => String(typeof m === 'string' ? m : m?.id ?? '').trim()).filter(Boolean))];
+  if (!ids.length) return { error: 'Please add your team members, or publish as an individual.' };
+  if (ids.length > MAX_TEAMMATES) return { error: `A team can have at most ${MAX_TEAMMATES} team mates besides you.` };
+  if (ids.includes(publisher.id)) return { error: 'You are already in the team as its leader. Add your team mates only.' };
+
+  const rows = await query<Row>(
+    `SELECT id, name, college, department, role, status, avatar_url FROM users WHERE id IN (${ids.map(() => '?').join(', ')})`,
+    ids,
+  );
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  for (const id of ids) {
+    const r = byId.get(id);
+    if (!r || r.role !== 'student' || r.status !== 'active') {
+      return { error: 'One of the team members is not an active innovator on ProjectX. Please choose them again.' };
+    }
+  }
+  const members = [
+    { userId: publisher.id, name: publisher.name, rollNumber: '', department: publisher.department ?? '', college: publisher.college ?? '', isLeader: true },
+    ...ids.map((id) => {
+      const r = byId.get(id)!;
+      return {
+        userId: r.id,
+        name: r.name,
+        rollNumber: '',
+        department: r.department ?? '',
+        college: r.college ?? '',
+        avatarUrl: avatarFor('student', r.avatar_url, r.id),
+        isLeader: false,
+      };
+    }),
+  ];
+  return { cols: { is_team_project: 1, team_members: toJson(members) }, memberIds: ids };
+}
+
+/** Tell innovators they were added to a published innovation's team */
+async function notifyTeam(memberIds: string[], by: string, projectId: string, title: string) {
+  for (const id of memberIds) {
+    await notify(id, {
+      title: 'You were added to a team',
+      message: `${by} added you as a team member of "${title}".`,
+      type: 'share',
+      link: `/project/${projectId}`,
+    });
+  }
+}
+
+/** Ids in a stored team (leader included) */
+const teamIdsOf = (row: Row): string[] => {
+  try {
+    const list = typeof row.team_members === 'string' ? JSON.parse(row.team_members) : row.team_members;
+    return Array.isArray(list) ? list.map((m: any) => m?.userId).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
+
 // ---- Read --------------------------------------------------------------------
 
 type ProjectOut = ReturnType<typeof toProject>;
@@ -106,7 +180,7 @@ const toCardPreview = (p: ProjectOut): ProjectOut => ({
   category: p.category,
   technologies: p.technologies,
   isTeamProject: p.isTeamProject,
-  teamMembers: p.teamMembers?.map((m) => ({ name: m.name, rollNumber: '', department: '', isLeader: m.isLeader })),
+  teamMembers: p.teamMembers?.map((m) => ({ userId: m.userId, name: m.name, rollNumber: '', department: '', isLeader: m.isLeader })),
   publisherId: p.publisherId,
   publisherName: p.publisherName,
   publisherCollege: p.publisherCollege,
@@ -185,6 +259,8 @@ projectsRouter.post(
   ah(async (req, res) => {
     const result = await projectColumns(req.body ?? {}, { partial: false });
     if ('error' in result) return badRequest(res, result.error);
+    const team = await teamColumns(req.body ?? {}, req.user!, { partial: false });
+    if ('error' in team) return badRequest(res, team.error);
     // Columns from the earlier, longer form that the table still requires
     const cols: Record<string, unknown> = {
       ...result.cols,
@@ -193,7 +269,7 @@ projectsRouter.post(
       target_audience: '',
       how_it_works: '',
       screenshots: '[]',
-      is_team_project: 0,
+      ...team.cols,
     };
 
     const status = req.body.status === 'draft' ? 'draft' : 'published';
@@ -204,7 +280,13 @@ projectsRouter.post(
        VALUES (?, ?, ?, 0, ${names.map(() => '?').join(', ')})`,
       [id, req.user!.id, status, ...Object.values(cols)],
     );
-    await logActivity(req.user, `Published new innovation: "${cols.title}"`, '', req.ip);
+    await logActivity(
+      req.user,
+      `Published new innovation: "${cols.title}"`,
+      team.memberIds.length ? `Team of ${team.memberIds.length + 1}` : '',
+      req.ip,
+    );
+    if (status === 'published') await notifyTeam(team.memberIds, req.user!.name, id, String(cols.title));
     res.status(201).json((await loadProject(id, req))!.project);
   }),
 );
@@ -219,7 +301,11 @@ projectsRouter.put(
 
     const result = await projectColumns(req.body ?? {}, { partial: true });
     if ('error' in result) return badRequest(res, result.error);
-    const cols = result.cols;
+    // The team is checked against the publisher (also when an admin edits)
+    const publisher = { id: found.row.publisher_id, name: found.row.publisher_name, college: found.row.publisher_college, department: found.row.publisher_department };
+    const team = await teamColumns(req.body ?? {}, publisher, { partial: true });
+    if ('error' in team) return badRequest(res, team.error);
+    const cols = { ...result.cols, ...team.cols };
     // Owners may switch between draft and published; other statuses are admin-only
     if ('status' in (req.body ?? {})) {
       const s = req.body.status;
@@ -235,7 +321,14 @@ projectsRouter.put(
       ]);
     }
     await logActivity(req.user, `Updated project: "${found.project.title}"`, '', req.ip);
-    res.json((await loadProject(req.params.id, req))!.project);
+    const updated = (await loadProject(req.params.id, req))!;
+    if (updated.row.status === 'published') {
+      // Newly added teammates, or everyone when a draft is published
+      const before = found.row.status === 'published' ? teamIdsOf(found.row) : [];
+      const added = teamIdsOf(updated.row).filter((id) => id !== publisher.id && !before.includes(id));
+      await notifyTeam(added, req.user!.name, req.params.id, updated.project.title);
+    }
+    res.json(updated.project);
   }),
 );
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Github, Globe } from 'lucide-react';
-import type { ProjectCategory, ProjectInput } from '../../types';
+import type { ProjectCategory, ProjectInput, UserSummary } from '../../types';
+import { TeamPicker } from './TeamPicker';
 
 const inputCls =
   'w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 placeholder-soil-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400';
@@ -73,10 +74,13 @@ interface ProjectFormProps {
 
 /**
  * The innovation form: title, category, description, problem statement,
- * solution, GitHub URL, deployed URL, tools and technologies. Nothing else.
+ * solution, GitHub URL, deployed URL, tools and technologies, published by one
+ * innovator or a team.
  */
 export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, submitLabel, onSubmit, secondary, cancel }) => {
   const [v, setV] = useState<ProjectInput>(initial);
+  const [isTeam, setIsTeam] = useState(!!initial.isTeamProject);
+  const [slots, setSlots] = useState<(UserSummary | null)[]>(initial.teamMembers?.length ? initial.teamMembers : [null]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,7 +95,12 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, s
       proposedSolution: v.proposedSolution.trim(),
       githubUrl: v.githubUrl?.trim() || undefined,
       liveUrl: v.liveUrl?.trim() || undefined,
+      isTeamProject: isTeam,
+      teamMembers: isTeam ? slots.filter((m): m is UserSummary => !!m) : [],
     };
+    if (isTeam && slots.some((m) => !m)) {
+      return setError(`Please add all ${slots.length} team mate${slots.length > 1 ? 's' : ''}, or choose fewer.`);
+    }
     if (!values.title || !values.category || !values.description || !values.problemStatement || !values.proposedSolution) {
       return setError('Please fill in the title, category, description, problem statement and solution.');
     }
@@ -123,6 +132,15 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, s
           {error}
         </div>
       )}
+
+      <TeamPicker
+        isTeam={isTeam}
+        members={slots}
+        onChange={(team, members) => {
+          setIsTeam(team);
+          setSlots(members);
+        }}
+      />
 
       <div>
         <label htmlFor="pf-title" className={labelCls}>

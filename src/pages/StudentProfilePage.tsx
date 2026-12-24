@@ -98,8 +98,9 @@ export const StudentProfilePage: React.FC = () => {
   // Team projects where this user was a participating team member (giving them credit!)
   const teamParticipations = projects.filter(
     p => p.isTeamProject && 
-         p.publisherId !== profileUser.id && 
-         p.teamMembers?.some(m => m.name.toLowerCase() === profileUser.name.toLowerCase() || m.userId === profileUser.id)
+         p.status === 'published' &&
+         p.publisherId !== profileUser.id &&
+         p.teamMembers?.some(m => m.userId === profileUser.id)
   );
 
   // Total likes received across all their authored innovations

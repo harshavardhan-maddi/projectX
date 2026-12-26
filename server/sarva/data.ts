@@ -33,12 +33,26 @@ class ToolError extends Error {}
 const PUBLIC_PROJECT = `
   SELECT p.id, p.title, p.category, p.short_description, p.problem_statement, p.proposed_solution,
          p.technologies, p.tools, p.github_url, p.live_url, p.featured, p.created_at,
+         p.is_team_project, p.team_members,
          u.id AS publisher_id, u.name AS publisher_name, u.college AS publisher_college,
          u.department AS publisher_department,
          (SELECT COUNT(*) FROM likes l WHERE l.project_id = p.id) AS likes,
-         (SELECT COUNT(*) FROM comments c WHERE c.project_id = p.id) AS comments
+         (SELECT COUNT(*) FROM comments c WHERE c.project_id = p.id) AS comments,
+         (SELECT COUNT(*) FROM project_visits v WHERE v.project_id = p.id) AS visitors
   FROM projects p JOIN users u ON u.id = p.publisher_id
   WHERE p.status = 'published' AND u.status = 'active'`;
+
+/** Names and ids of a stored team (public: shown on the innovation page) */
+const teamOf = (v: unknown): { id?: string; name: string; leader: boolean }[] => {
+  try {
+    const parsed = typeof v === 'string' ? JSON.parse(v) : v;
+    return Array.isArray(parsed)
+      ? parsed.filter((m: any) => m?.name).map((m: any) => ({ id: m.userId, name: String(m.name), leader: !!m.isLeader }))
+      : [];
+  } catch {
+    return [];
+  }
+};
 
 const projectCard = (r: Row) => ({
   id: r.id,
@@ -50,6 +64,9 @@ const projectCard = (r: Row) => ({
   publisher: { id: r.publisher_id, name: r.publisher_name, college: r.publisher_college, department: r.publisher_department },
   stars: Number(r.likes) || 0,
   comments: Number(r.comments) || 0,
+  visitors: Number(r.visitors) || 0,
+  /** Team names (leader first), or empty for an individual innovation */
+  team: r.is_team_project ? teamOf(r.team_members) : [],
   featured: !!r.featured,
   published: day(r.created_at),
 });
@@ -73,6 +90,10 @@ export async function searchInnovations(i: Input) {
     where.push('u.college LIKE ?');
     params.push(like(s(i.college)));
   }
+  // Only innovations published in the last N hours (today, this week)
+  const since = Math.floor(Number(i.sinceHours));
+  if (since > 0) where.push(`p.created_at >= NOW() - INTERVAL ${Math.min(since, 24 * 366)} HOUR`);
+  if (i.teamOnly) where.push('p.is_team_project = 1');
   const order = i.sort === 'most_starred' ? 'likes DESC, p.created_at DESC' : 'p.created_at DESC';
   const rows = await query<Row>(
     `${PUBLIC_PROJECT} ${where.map((w) => `AND ${w}`).join(' ')} ORDER BY ${order} LIMIT ${limitOf(i.limit)}`,
@@ -128,11 +149,21 @@ export async function searchInnovators(i: Input) {
 export async function getInnovator(i: Input) {
   const r = await queryOne<Row>(`${PUBLIC_INNOVATOR} AND u.id = ?`, [s(i.innovator_id, 80)]);
   if (!r) throw new ToolError('No innovator has that id.');
-  const projects = await query<Row>(`${PUBLIC_PROJECT} AND p.publisher_id = ? ORDER BY p.created_at DESC LIMIT 50`, [r.id]);
+  const [projects, teams] = await Promise.all([
+    query<Row>(`${PUBLIC_PROJECT} AND p.publisher_id = ? ORDER BY p.created_at DESC LIMIT 50`, [r.id]),
+    // Team innovations they are a member of (published by someone else)
+    query<Row>(
+      `${PUBLIC_PROJECT} AND p.publisher_id <> ? AND p.is_team_project = 1
+         AND JSON_SEARCH(p.team_members, 'one', ?, NULL, '$[*].userId') IS NOT NULL
+       ORDER BY p.created_at DESC LIMIT 50`,
+      [r.id, r.id],
+    ),
+  ]);
   return {
     ...innovatorCard(r),
     links: { github: r.github_url || undefined, linkedin: r.linkedin_url || undefined, portfolio: r.portfolio_url || undefined },
     innovations: projects.map(projectCard),
+    teamInnovations: teams.map(projectCard),
   };
 }
 
@@ -149,16 +180,29 @@ export async function categoriesAndColleges() {
 }
 
 export async function platformStats() {
-  const [p, u, c, top] = await Promise.all([
+  const [p, u, c, top, extra] = await Promise.all([
     queryOne<Row>("SELECT COUNT(*) AS n FROM projects WHERE status = 'published'"),
     queryOne<Row>("SELECT COUNT(*) AS n FROM users WHERE role = 'student' AND status = 'active'"),
     queryOne<Row>('SELECT COUNT(*) AS n FROM colleges'),
     query<Row>("SELECT category, COUNT(*) AS n FROM projects WHERE status = 'published' GROUP BY category ORDER BY n DESC LIMIT 5"),
+    queryOne<Row>(
+      `SELECT
+         (SELECT COUNT(*) FROM projects WHERE status = 'published' AND is_team_project = 1) AS teams,
+         (SELECT COUNT(*) FROM projects WHERE status = 'published' AND created_at >= NOW() - INTERVAL 7 DAY) AS this_week,
+         (SELECT COUNT(*) FROM likes l JOIN projects p ON p.id = l.project_id WHERE p.status = 'published') AS stars,
+         (SELECT COUNT(*) FROM project_visits v JOIN projects p ON p.id = v.project_id WHERE p.status = 'published') AS visitors,
+         (SELECT COUNT(*) FROM departments) AS departments`,
+    ),
   ]);
   return {
     publishedInnovations: Number(p?.n) || 0,
     innovators: Number(u?.n) || 0,
     colleges: Number(c?.n) || 0,
+    departments: Number(extra?.departments) || 0,
+    teamInnovations: Number(extra?.teams) || 0,
+    publishedThisWeek: Number(extra?.this_week) || 0,
+    totalStars: Number(extra?.stars) || 0,
+    totalVisitors: Number(extra?.visitors) || 0,
     topCategories: top.map((t) => ({ category: t.category, innovations: Number(t.n) })),
   };
 }

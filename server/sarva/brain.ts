@@ -4,6 +4,7 @@ import {
   searchInnovations,
   getInnovation,
   searchInnovators,
+  getInnovator,
   categoriesAndColleges,
   platformStats,
   findUsers,
@@ -46,7 +47,9 @@ const firstName = (u: AuthUser) => u.name.split(' ')[0];
 // ---- Formatting --------------------------------------------------------------------
 
 const innovationLine = (p: Card) =>
-  `- [${p.title}](${p.link}) by [${p.publisher.name}](/profile/${p.publisher.id}) · ${p.category} · ★ ${p.stars}`;
+  `- [${p.title}](${p.link}) by [${p.publisher.name}](/profile/${p.publisher.id}) · ${p.category} · ★ ${p.stars}${
+    p.team.length > 1 ? ` · team of ${p.team.length}` : ''
+  }`;
 
 const innovationList = (list: Card[]) => list.map(innovationLine).join('\n');
 
@@ -101,8 +104,9 @@ const INNOVATOR_HELP = (u: AuthUser) => ({
 - **Top and new:** "most starred innovations", "latest innovations"
 - **From a college:** "innovations from my college", "innovations from JNTU"
 - **Innovators:** "innovators from my department", "find innovator Ravi"
-- **Details:** "tell me about Smart Irrigation"
-- **The site:** "how do I publish?", "how do I connect with someone?"
+- **Details:** "tell me about Smart Irrigation", "tell me about innovator Ravi"
+- **New:** "innovations published today", "team innovations this week"
+- **The site:** "what is ProjectX?", "how do I publish as a team?", "how are visitors counted?"
 - **Numbers:** "how many innovations are there?"`,
   choices: [
     { label: 'Most starred innovations', message: 'most starred innovations' },
@@ -113,6 +117,84 @@ const INNOVATOR_HELP = (u: AuthUser) => ({
 });
 
 const PRIVATE = /\b(e-?mails?|mobile|phone\s*(no|num|number)s?|roll\s*(no|num|number)s?|passwords?|contact\s*(details|number|info)|address|chats?|messages?|private|personal|reports?|suspended|admin|logs?)\b/;
+
+/** Questions about ProjectX itself, answered from what the site does (all public) */
+const SITE_FAQ: [RegExp, string][] = [
+  [/\b(what is|what's|about|tell me about|explain)\b.*\b(project ?x|this (site|website|platform|app))\b|^(project ?x|about)$/,
+    '**ProjectX** is an innovations hub for college students: innovators publish what they build (software, hardware, IoT, AI and more), discover each other\'s work, star, comment, share, connect and chat. Colleges and departments can follow their students\' innovations. ProjectX is made by **Sakith Harvan Technologies**.'],
+  [/\b(who|which company)\b.*\b(made|built|created|developed|owns?|runs?|behind)\b|\bsakith\b|\bharvan\b|\bowner of\b/,
+    'ProjectX is made by **Sakith Harvan Technologies**.'],
+  [/\b(is (it|project ?x)|cost|price|pay|charges?)\b.*\b(free|paid|cost|money|fees?)\b|\bfree\b.*\b(to use|account)\b/,
+    'Yes, ProjectX is **free** for innovators: signing up, publishing, connecting and chatting cost nothing.'],
+  [/\bwho can (join|sign|register|use|publish)\b|\bcan anyone (join|use)\b|\beligib|\bsign ?up\b|\bregister\b|\bcreate (an )?account\b|\bjoin\b/,
+    'College students sign up as innovators at **[Create Account](/signup)** with their name, college, department, roll number, email, a **GitHub profile** (required) and LinkedIn (optional). Only colleges and departments added by the ProjectX admin can be chosen.'],
+  [/\bteam\b/,
+    'To publish as a team, open **[Publish](/publish)** and choose **Team** at the top, pick how many team mates (1 to 5), then add each one by their **email ID** or by **searching their name**. You lead the team. Each team mate gets a notification and the innovation shows in their profile\'s team credits.'],
+  [/\bgithub\b/,
+    'Every innovator needs a **GitHub profile** (it\'s on your public profile), and every innovation needs a **GitHub URL**. Add or change yours in **[Add GitHub](/add-github)** or **[My dashboard](/dashboard?tab=profile)**.'],
+  [/\blinked ?in\b/,
+    'LinkedIn is optional. Add it in **[Add GitHub](/add-github)** or **[My dashboard](/dashboard?tab=profile)**; it shows on your public profile.'],
+  [/\b(visitors?|views?|visited|visit count)\b/,
+    'Each innovation shows its **visitors**: every signed-in person is counted **once**, however many times they open it. The owner gets a "someone visited" notification on each new visitor (never who it was). Your own visits and your team mates\' don\'t count.'],
+  [/\b(sign[- ]?in|log[- ]?in|login)\b.*\b(alert|notification|location|device)\b|\bsigned in successfully\b/,
+    'Every time your account signs in, you get a **"Signed in successfully"** notification with the device, the time (IST) and the approximate city. If it wasn\'t you, change your password right away.'],
+  [/\b(device|push|phone)\b.*\bnotifications?\b|\bnotifications?\b.*\b(phone|device|turn on|enable|off)\b/,
+    'Turn on notifications for your phone or computer on the **[Notifications](/notifications)** page. You\'ll get stars, comments, requests, messages, visits and sign-in alerts even when ProjectX is closed.'],
+  [/\b(forgot|reset|lost|change)\b.*\bpassword\b|\bpassword\b.*\b(forgot|reset|change)\b/,
+    'Forgot your password? The **ProjectX admin** resets it: contact your college or the admin. To change it while signed in, use **[My dashboard](/dashboard?tab=settings)**.'],
+  [/\bdelete\b.*\b(my )?account\b|\b(close|remove)\b.*\baccount\b/,
+    'Delete your account in **[My dashboard → Privacy & Settings](/dashboard?tab=settings)**. Your profile, innovations, comments, chats and connections are erased with it.'],
+  [/\b(delete|remove|unsend)\b.*\b(message|chat)s?\b/,
+    'In **[Messages](/chat)**, tap your own message and choose **Delete for everyone**, or use the bin icon at the top to delete the whole chat for both of you.'],
+  [/\b(who can (see|read)|see my|read my)\b.*\b(chats?|messages?)\b/,
+    'Your chats are between you and the other innovator, and, for students\' safety, your college, your department and the ProjectX admin can read them. Every time a staff login opens a chat it is recorded.'],
+  [/\bprivacy( policy)?\b|\bmy data\b|\bdata (you|do you) (collect|take)\b/,
+    'The **[Privacy Policy](/privacy-policy)** lists what ProjectX collects and why. Choose whether your email, mobile and roll number show on your profile in **[My dashboard → Privacy & Settings](/dashboard?tab=settings)**. ProjectX never sells your data.'],
+  [/\b(circle|connections?|feed)\b.*\b(what|how)\b|\bwhat is (my )?circle\b/,
+    '**[My Circle](/circle)** is where your connections, requests, chats and your connections\' latest innovations are. Connect with innovators to grow it.'],
+  [/\b(categor(y|ies))\b.*\b(what|which|choose)\b/,
+    'Pick a category when you publish (like Software or Hardware). Ask me "list categories" to see them all.'],
+  [/\b(college|department) (login|account)s?\b|\bcolleges?\b.*\b(see|view|follow)\b/,
+    'Colleges and departments have their own logins, created by the ProjectX admin. They can follow their students\' innovations and chats, but they don\'t publish.'],
+  [/\b(featured|trending)\b/,
+    '**Featured** innovations are picked by the ProjectX admin. **Trending** ones are those with the most stars and visitors lately. Ask me "most starred innovations".'],
+  [/\b(ads?|advertisements?)\b/,
+    'The ads you see on ProjectX are added by the ProjectX admin. They are not based on your data.'],
+  [/\b(contact|support|help ?desk|complain|report a (bug|problem))\b/,
+    'For help, contact your college or **Sakith Harvan Technologies**, the makers of ProjectX. To report an innovation, use **Report** on its page.'],
+];
+
+/** Hi / hello and other small talk */
+const GREETING = /^(hi+|hello+|hey+|helo|hai|hii+|namaste|namaskaram|vanakkam|yo|hola|good (morning|afternoon|evening|day))\b(\s+(there|sarva|again|buddy|bro|friend))?$/;
+
+function smallTalk(low: string, w: string[], user: AuthUser): SarvaAnswer | null {
+  if (GREETING.test(low)) {
+    return {
+      reply: `Hello ${user.name}! How can I help you today?`,
+      choices: [
+        { label: 'Latest innovations', message: 'latest innovations' },
+        { label: 'Most starred', message: 'most starred innovations' },
+        { label: 'What can you do?', message: 'what can you do?' },
+      ],
+    };
+  }
+  if (/\b(what('s| is) your name|your name|who are you|what are you|are you (a )?(bot|robot|ai|human))\b/.test(low)) {
+    return { reply: "I'm Sarva! I'm the ProjectX assistant. Ask me about innovations, innovators or how ProjectX works." };
+  }
+  if (/\bhow are (you|u)\b|\bhow('s| is) it going\b|\bwhat'?s up\b|^sup$/.test(low)) {
+    return { reply: `I'm doing great, thanks for asking, ${firstName(user)}! What would you like to explore today?` };
+  }
+  if (/^(bye|goodbye|good night|see you|see ya|tata|cya)\b/.test(low)) {
+    return { reply: `Bye ${firstName(user)}! Keep building. See you soon on ProjectX.` };
+  }
+  if (/\b(who made|who built|who created|who developed) you\b/.test(low)) {
+    return { reply: "I'm Sarva, built into ProjectX by **Sakith Harvan Technologies**." };
+  }
+  if (/^(thanks|thank you|thank u|thx|ty|ok|okay|great|nice|cool|awesome|super|good)\b/.test(low) && w.length <= 4) {
+    return { reply: `You're welcome, ${firstName(user)}! Ask me anything else about ProjectX.` };
+  }
+  return null;
+}
 
 const HOW_TO: [RegExp, string][] = [
   [/\b(publish|post|upload|add|submit)\b.*\b(innovation|project)|\bhow.*\bpublish/, 'To publish, open **[Publish](/publish)**, fill in the title, category, description, problem, solution, links, tools and technologies, then press Publish.'],
@@ -131,14 +213,19 @@ export async function answerInnovator(raw: string, user: AuthUser): Promise<Sarv
   const low = text.toLowerCase();
   const w = words(text);
 
-  if (!w.length || (w.length <= 3 && /^(hi|hello|hey|namaste|hai|yo|help|menu|start|sarva)\b/.test(low)) || /what can you do|how (do|to) (i )?use (you|sarva)|^help\b/.test(low)) {
+  const chat = smallTalk(low, w, user);
+  if (chat) return chat;
+  if (!w.length || (w.length <= 2 && /^(help|menu|start|sarva|options)\b/.test(low)) || /what can you do|what can i ask|how (do|to) (i )?use (you|sarva)|^help\b/.test(low)) {
     return INNOVATOR_HELP(user);
   }
-  if (/^(thanks|thank you|thx|ok|okay|great|nice|cool)\b/.test(low) && w.length <= 4) {
-    return { reply: `You're welcome, ${firstName(user)}! Ask me anything else about ProjectX.` };
+  // Questions about the website itself. Skipped when a list is asked ("team innovations this week").
+  const asksForInnovations = /\b(innovations?|projects?|innovators?)\b/.test(low) && !/\bhow\b|\bwhat is\b|\bwhy\b|\bcan i\b/.test(low);
+  if (!asksForInnovations) {
+    const faq = SITE_FAQ.find(([re]) => re.test(low));
+    if (faq) return { reply: faq[1] };
   }
   if (/\bhow\b|\bwhere\b|\bcan i\b/.test(low)) {
-    const hit = HOW_TO.find(([re]) => re.test(low));
+    const hit = HOW_TO.find(([re]) => re.test(low)) ?? SITE_FAQ.find(([re]) => re.test(low));
     if (hit) return { reply: hit[1] };
   }
   if (PRIVATE.test(low)) {
@@ -152,7 +239,10 @@ export async function answerInnovator(raw: string, user: AuthUser): Promise<Sarv
       reply: `ProjectX right now:
 - **${st.publishedInnovations}** published innovations
 - **${st.innovators}** innovators
-- **${st.colleges}** colleges${
+- **${st.colleges}** colleges and **${st.departments}** departments
+- **${st.teamInnovations}** team innovations
+- **${st.publishedThisWeek}** published in the last 7 days
+- **${st.totalStars}** stars and **${st.totalVisitors}** visitors in all${
         st.topCategories.length ? `\n\nMost popular categories: ${st.topCategories.map((c) => `${c.category} (${c.innovations})`).join(', ')}` : ''
       }`,
     };
@@ -198,6 +288,21 @@ export async function answerInnovator(raw: string, user: AuthUser): Promise<Sarv
     if (!r.count) {
       return { reply: `I couldn't find innovators${nameTerms.length ? ` named "${nameTerms.join(' ')}"` : ''}${college ? ` from ${college}` : ''}${department ? ` (${department})` : ''}.` };
     }
+    if (r.count === 1 && (nameTerms.length > 0 || /\b(about|details?|profile|tell me)\b/.test(low))) {
+      const d = await getInnovator({ innovator_id: r.innovators[0].id });
+      const links = [
+        d.links.github && `[GitHub](${d.links.github})`,
+        d.links.linkedin && `[LinkedIn](${d.links.linkedin})`,
+        d.links.portfolio && `[Portfolio](${d.links.portfolio})`,
+      ].filter(Boolean);
+      return {
+        reply: `**[${d.name}](${d.link})** · ${[d.department, d.college].filter(Boolean).join(' · ')}${d.bio ? `\n\n${d.bio}` : ''}${
+          links.length ? `\n\n${links.join(' · ')}` : ''
+        }\n\n**Published innovations (${d.innovations.length}):**${d.innovations.length ? `\n${innovationList(d.innovations.slice(0, 6))}` : ' none yet'}${
+          d.teamInnovations.length ? `\n\n**Team member of:**\n${innovationList(d.teamInnovations.slice(0, 6))}` : ''
+        }`,
+      };
+    }
     return {
       reply: `Innovators${college ? ` from ${college}` : ''}${department ? ` · ${department}` : ''}:\n${r.innovators
         .map((p) => `- [${p.name}](${p.link}) · ${p.department || p.college} · ${p.publishedInnovations} published`)
@@ -209,8 +314,15 @@ export async function answerInnovator(raw: string, user: AuthUser): Promise<Sarv
   const cat = matchCategory(text, vocab.categories);
   cat?.used.forEach((x) => used.add(x));
   const sort = /\b(most|top|best|popular|trending|starred|liked|loved|famous)\b/.test(low) ? 'most_starred' : 'newest';
-  const terms = w.filter((x) => !STOP.has(x) && !used.has(x) && x.length > 1);
-  const filters = { category: cat?.name, college, sort, limit: 8 };
+  // When: today / yesterday / this week / this month
+  const sinceHours = /\btoday\b|\blast 24 ?h(ou)?rs?\b/.test(low) ? 24
+    : /\byesterday\b/.test(low) ? 48
+    : /\b(this|last|past) week\b|\b7 days\b/.test(low) ? 24 * 7
+    : /\b(this|last|past) month\b|\b30 days\b/.test(low) ? 24 * 30 : 0;
+  const teamOnly = /\bteams?\b/.test(low);
+  const WHEN = /^(today|yesterday|this|last|past|week|month|days?|hours?|24|7|30|24h|team|teams|new|recent|recently|latest|newest|published|posted|uploaded|added)$/;
+  const terms = w.filter((x) => !STOP.has(x) && !used.has(x) && x.length > 1 && !WHEN.test(x));
+  const filters = { category: cat?.name, college, sort, limit: 8, sinceHours, teamOnly };
 
   let r = await searchInnovations({ ...filters, terms });
   let loose = false;
@@ -223,7 +335,9 @@ export async function answerInnovator(raw: string, user: AuthUser): Promise<Sarv
   if (r.count === 1 && (wantsDetail || (terms.length >= 2 && !loose))) {
     const d = await getInnovation({ innovation_id: r.innovations[0].id });
     return {
-      reply: `**[${d.title}](${d.link})** by [${d.publisher.name}](/profile/${d.publisher.id}) · ${d.category} · ★ ${d.stars}
+      reply: `**[${d.title}](${d.link})** by [${d.publisher.name}](/profile/${d.publisher.id}) · ${d.category} · ★ ${d.stars} · ${d.visitors} ${
+        d.visitors === 1 ? 'visitor' : 'visitors'
+      }${d.team.length ? `\n\n**Team (${d.team.length}):** ${d.team.map((m) => (m.id ? `[${m.name}](/profile/${m.id})` : m.name) + (m.leader ? ' (leader)' : '')).join(', ')}` : ''}
 
 ${d.summary}
 
@@ -235,14 +349,15 @@ ${d.summary}
     };
   }
 
-  const what = [cat?.name, terms.length ? `"${terms.join(' ')}"` : '', college ? `from ${college}` : ''].filter(Boolean).join(' ');
+  const when = sinceHours === 24 ? 'today' : sinceHours === 48 ? 'since yesterday' : sinceHours === 168 ? 'this week' : sinceHours ? 'this month' : '';
+  const what = [teamOnly ? 'team' : '', cat?.name, terms.length ? `"${terms.join(' ')}"` : '', college ? `from ${college}` : '', when].filter(Boolean).join(' ');
   if (!r.count) {
     return {
       reply: `I couldn't find published innovations${what ? ` matching ${what}` : ''}. Try fewer or different words, or a category like ${vocab.categories.slice(0, 3).join(', ')}.`,
       choices: [{ label: 'Most starred innovations', message: 'most starred innovations' }],
     };
   }
-  const kind = `${cat ? `${cat.name} innovations` : 'innovations'}${terms.length ? ` matching "${terms.join(' ')}"` : ''}${college ? ` from ${college}` : ''}`;
+  const kind = `${teamOnly ? 'team ' : ''}${cat ? `${cat.name} innovations` : 'innovations'}${terms.length ? ` matching "${terms.join(' ')}"` : ''}${college ? ` from ${college}` : ''}${when ? ` published ${when}` : ''}`;
   const heading = /\bideas?\b/.test(low)
     ? `Here are ${kind} that might spark an idea`
     : sort === 'most_starred' ? `Most starred ${kind}` : kind[0].toUpperCase() + kind.slice(1);

@@ -741,10 +741,12 @@ export const UserDashboardPage: React.FC = () => {
 
                   <div>
                     <label className="block font-bold uppercase tracking-wider text-soil-700 mb-1">
-                      GitHub URL
+                      GitHub URL <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="url"
+                      required
+                      placeholder="https://github.com/your-username"
                       value={githubUrl}
                       onChange={(e) => setGithubUrl(e.target.value)}
                       className="w-full bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900"

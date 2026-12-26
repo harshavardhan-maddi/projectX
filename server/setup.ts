@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { config } from './config.js';
 import { pool } from './db.js';
+import { remindMissingGithub } from './reminders.js';
 
 /**
  * Brings the database up to date on startup, so a deployment needs no manual
@@ -175,6 +176,9 @@ export async function initDatabase(): Promise<void> {
       ? null
       : `No admin account yet. Set ADMIN_PASSWORD (8+ characters) in the environment and restart to create ${config.admin.loginId}.`;
     console.log('Database ready.');
+    remindMissingGithub()
+      .then((n) => n && console.log(`Sent ${n} "add your GitHub profile" reminder(s).`))
+      .catch((e) => console.error('GitHub reminders failed:', e?.message ?? e));
   } catch (err: any) {
     dbStatus.ready = false;
     dbStatus.problem = ['NO_SCHEMA', 'OLD_SCHEMA'].includes(err?.code) ? err.message : explainDbError(err);

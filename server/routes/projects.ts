@@ -6,6 +6,7 @@ import { insertMessage } from './messages.js';
 import type { ProjectComment } from '../../src/types/index.js';
 import { newId, requireAuth, requireStudent, logActivity, notify } from '../auth.js';
 import { ah, badRequest, str, optStr, strList, rateLimit } from '../http.js';
+import { githubRepoUrl } from '../../src/types/links.js';
 
 export const projectsRouter = Router();
 
@@ -73,8 +74,14 @@ async function projectColumns(
     cols.category = category;
   }
 
+  // A GitHub link is required: the repository (or a GitHub profile)
+  if (has('githubUrl')) {
+    const github = githubRepoUrl(str(b.githubUrl, 2_000));
+    if (!github) return { error: 'Please add the GitHub URL of your innovation, like https://github.com/you/project.' };
+    cols.github_url = github;
+  }
+
   for (const [key, col, label] of [
-    ['githubUrl', 'github_url', 'GitHub URL'],
     ['liveUrl', 'live_url', 'Deployed URL'],
   ] as const) {
     if (!has(key)) continue;

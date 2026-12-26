@@ -22,6 +22,7 @@ import { SavedProjectsPage } from './pages/SavedProjectsPage';
 import { CirclePage } from './pages/CirclePage';
 import { ChatPage } from './pages/ChatPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { AddGithubPage } from './pages/AddGithubPage';
 import { AboutPage } from './pages/AboutPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsPage } from './pages/TermsPage';
@@ -59,6 +60,7 @@ export const App: React.FC = () => {
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/chat/:userId" element={<ChatPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/add-github" element={<AddGithubPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsPage />} />

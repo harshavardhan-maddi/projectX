@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Github, Globe } from 'lucide-react';
 import type { ProjectCategory, ProjectInput, UserSummary } from '../../types';
 import { TeamPicker } from './TeamPicker';
+import { githubRepoUrl } from '../../types/links';
 
 const inputCls =
   'w-full text-sm bg-[#FAFAFA] border border-soil-200 rounded-lg p-2.5 text-soil-900 placeholder-soil-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-400';
@@ -102,9 +103,11 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, s
       return setError(`Please add all ${slots.length} team mate${slots.length > 1 ? 's' : ''}, or choose fewer.`);
     }
     if (!values.title || !values.category || !values.description || !values.problemStatement || !values.proposedSolution) {
-      return setError('Please fill in the title, category, description, problem statement and solution.');
+      return setError('Please fill in the title, category, description, problem statement, solution and GitHub URL.');
     }
-    if (values.githubUrl && !isWebUrl(values.githubUrl)) return setError('GitHub URL must start with http:// or https://');
+    const github = githubRepoUrl(values.githubUrl ?? '');
+    if (!github) return setError('Please add the GitHub URL of your innovation, like https://github.com/you/project.');
+    values.githubUrl = github;
     if (values.liveUrl && !isWebUrl(values.liveUrl)) return setError('Deployed URL must start with http:// or https://');
 
     setError(null);
@@ -217,7 +220,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, s
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="pf-github" className={labelCls}>
-            GitHub URL
+            GitHub URL <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <Github className="w-4 h-4 text-soil-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -227,7 +230,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ initial, categories, s
               inputMode="url"
               value={v.githubUrl ?? ''}
               onChange={(e) => set('githubUrl', e.target.value)}
-              placeholder="https://github.com/…"
+              placeholder="https://github.com/you/project"
               className={`${inputCls} pl-9`}
             />
           </div>

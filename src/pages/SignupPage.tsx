@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Mail, User, Phone, GraduationCap, Building2, Hash, Lock } from 'lucide-react';
+import { Eye, EyeOff, Mail, User, Phone, GraduationCap, Building2, Hash, Lock, Github, Linkedin } from 'lucide-react';
+import { githubProfileUrl, linkedinProfileUrl } from '../types/links';
 import { useAuth, MIN_PASSWORD } from '../context/AuthContext';
 import { api } from '../services/api';
 import type { College } from '../types';
@@ -14,6 +15,7 @@ const DATA_USES: [string, string][] = [
   ['Name, college, department and roll number', 'to create your innovator profile and link you to your college and department.'],
   ['Email and password', 'to sign you in. Your password is stored only in scrambled (hashed) form.'],
   ['Mobile number (optional)', 'kept private unless you choose to show it.'],
+  ['GitHub and LinkedIn profiles', 'shown on your profile so others can see your work. GitHub is required, LinkedIn is optional.'],
   ['Your innovations, comments and chats', 'to show your work on ProjectX. Your college, department and the admin can read chats, for safety.'],
   ['Sign-in cookie and IP address', 'to keep you signed in and protect your account.'],
 ];
@@ -31,6 +33,8 @@ export const SignupPage: React.FC = () => {
   const [departmentId, setDepartmentId] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [github, setGithub] = useState('');
+  const [linkedin, setLinkedin] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -65,6 +69,16 @@ export const SignupPage: React.FC = () => {
       setError(`Password must be at least ${MIN_PASSWORD} characters long.`);
       return;
     }
+    const githubUrl = githubProfileUrl(github);
+    if (!githubUrl) {
+      setError('Please enter your GitHub profile, like https://github.com/your-username.');
+      return;
+    }
+    const linkedinUrl = linkedin.trim() ? linkedinProfileUrl(linkedin) : undefined;
+    if (linkedinUrl === null) {
+      setError('Please enter your LinkedIn profile, like https://www.linkedin.com/in/your-name, or leave it empty.');
+      return;
+    }
     if (!acceptedPrivacy) {
       setError('Please read and accept the Privacy Policy to create your account.');
       return;
@@ -78,6 +92,8 @@ export const SignupPage: React.FC = () => {
       departmentId,
       email,
       mobile: mobile || undefined,
+      githubUrl,
+      linkedinUrl,
       password,
       acceptedPrivacy,
     });
@@ -184,6 +200,30 @@ export const SignupPage: React.FC = () => {
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 icon={<Phone className={iconCls} />}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <AuthField
+                label="GitHub profile"
+                required
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Username or link"
+                value={github}
+                onChange={(e) => setGithub(e.target.value)}
+                icon={<Github className={iconCls} />}
+              />
+              <AuthField
+                label="LinkedIn (optional)"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="Profile link"
+                value={linkedin}
+                onChange={(e) => setLinkedin(e.target.value)}
+                icon={<Linkedin className={iconCls} />}
               />
             </div>
 

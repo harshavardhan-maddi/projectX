@@ -71,6 +71,9 @@ export interface SignupData {
   departmentId: string;
   rollNumber: string;
   mobile?: string;
+  /** GitHub profile (required) */
+  githubUrl: string;
+  linkedinUrl?: string;
   password: string;
   /** Ticked "I agree to the Privacy Policy" */
   acceptedPrivacy: boolean;

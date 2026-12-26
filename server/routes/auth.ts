@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { queryOne, execute, type Row } from '../db.js';
+import { githubProfileUrl, linkedinProfileUrl, webUrl } from '../../src/types/links.js';
 import { toUser } from '../mappers.js';
 import { defaultInnovatorAvatar, isInnovatorAvatar } from '../../src/types/avatars.js';
 import {
@@ -15,7 +16,7 @@ import {
 import { ah, badRequest, str, optStr, rateLimit } from '../http.js';
 
 /** Date of the Privacy Policy now shown at signup (src/pages/PrivacyPolicyPage.tsx) */
-const PRIVACY_POLICY_VERSION = '2026-12-24';
+const PRIVACY_POLICY_VERSION = '2026-12-26';
 
 export const MIN_PASSWORD = 8;
 
@@ -89,12 +90,17 @@ authRouter.post(
     const departmentId = str(b.departmentId, 64);
     const rollNumber = str(b.rollNumber, 100).toUpperCase();
     const mobile = optStr(b.mobile, 30);
+    const githubUrl = githubProfileUrl(str(b.githubUrl, 300));
+    const linkedinRaw = str(b.linkedinUrl, 300);
+    const linkedinUrl = linkedinRaw ? linkedinProfileUrl(linkedinRaw) : null;
     const password = typeof b.password === 'string' ? b.password : '';
 
     if (!name || !email || !collegeId || !departmentId || !rollNumber || !password) {
       return badRequest(res, 'Please fill in all required fields');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return badRequest(res, 'Please enter a valid email address');
+    if (!githubUrl) return badRequest(res, GITHUB_HELP);
+    if (linkedinRaw && !linkedinUrl) return badRequest(res, LINKEDIN_HELP);
     if (b.acceptedPrivacy !== true) return badRequest(res, 'Please read and accept the Privacy Policy to create an account.');
     if (password.length < MIN_PASSWORD) {
       return badRequest(res, `Password must be at least ${MIN_PASSWORD} characters`);
@@ -120,8 +126,8 @@ authRouter.post(
     const hash = await bcrypt.hash(password, 12);
     await execute(
       `INSERT INTO users (id, email, password_hash, name, college_id, department_id, college, department,
-         roll_number, mobile, bio, avatar_url, role)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'student')`,
+         roll_number, mobile, github_url, linkedin_url, bio, avatar_url, role)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'student')`,
       [
         id,
         email,
@@ -133,6 +139,8 @@ authRouter.post(
         dept.department_name,
         rollNumber,
         mobile ?? null,
+        githubUrl,
+        linkedinUrl,
         "Innovative student explorer building tomorrow's solutions.",
         defaultInnovatorAvatar(id),
       ],
@@ -199,6 +207,9 @@ authRouter.post(
 
 // ---- Own profile -------------------------------------------------------------
 
+const GITHUB_HELP = 'Please enter your GitHub profile, like https://github.com/your-username.';
+const LINKEDIN_HELP = 'Please enter your LinkedIn profile, like https://www.linkedin.com/in/your-name, or leave it empty.';
+
 const PROFILE_FIELDS: Record<string, string> = {
   bio: 'bio',
   avatarUrl: 'avatar_url',
@@ -223,8 +234,15 @@ authRouter.patch(
     const params: unknown[] = [];
     for (const [key, column] of Object.entries(PROFILE_FIELDS)) {
       if (key in (req.body ?? {})) {
-        const value = optStr(req.body[key]);
+        let value = optStr(req.body[key]);
         if (key === 'name' && !value) return badRequest(res, 'Name cannot be empty');
+        // Links are shown to everyone: only real profile / web addresses
+        if (key === 'githubUrl') {
+          if (!value && req.user!.role === 'student') return badRequest(res, 'Innovators need a GitHub profile. ' + GITHUB_HELP);
+          if (value && !(value = githubProfileUrl(value) ?? undefined)) return badRequest(res, GITHUB_HELP);
+        }
+        if (key === 'linkedinUrl' && value && !(value = linkedinProfileUrl(value) ?? undefined)) return badRequest(res, LINKEDIN_HELP);
+        if (key === 'portfolioUrl' && value && !webUrl(value)) return badRequest(res, 'Portfolio URL must start with http:// or https://');
         sets.push(`${column} = ?`);
         params.push(value ?? null);
       }

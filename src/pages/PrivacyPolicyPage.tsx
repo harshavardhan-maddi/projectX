@@ -1,13 +1,17 @@
 import React from 'react';
 
 /** Keep in step with PRIVACY_POLICY_VERSION in server/routes/auth.ts (recorded when people sign up) */
-const LAST_REVISED = '24 December 2026';
+const LAST_REVISED = '26 December 2026';
 
 const COLLECTED: { what: string; why: string }[] = [
   { what: 'Name, college, department and roll number', why: 'To create your innovator profile and link you to your college and department, which can then see their students’ work.' },
   { what: 'Email address and password', why: 'To sign you in. Your password is stored only in scrambled (hashed) form; nobody, including the admin, can read it.' },
   { what: 'Mobile number (optional)', why: 'Only if you give it. It is hidden from others unless you choose to show it.' },
-  { what: 'Profile details you add (bio, avatar, GitHub, LinkedIn, portfolio links)', why: 'To show on your public profile.' },
+  {
+    what: 'GitHub profile (required) and LinkedIn profile (optional)',
+    why: 'Shown on your public profile so others can see your code and your work.',
+  },
+  { what: 'Profile details you add (bio, avatar, portfolio link)', why: 'To show on your public profile.' },
   { what: 'Innovations you publish (title, description, problem, solution, links, tools, technologies)', why: 'To show your work to everyone on ProjectX.' },
   { what: 'Stars, comments, saved innovations and connections', why: 'To run these features and tell people about activity on their work.' },
   { what: 'Chat messages', why: 'To deliver them to the person you are chatting with. Your college, your department and the ProjectX admin can read chats, for students’ safety.' },

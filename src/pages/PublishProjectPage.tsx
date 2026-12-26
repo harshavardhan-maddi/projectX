@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useProjects } from '../context/ProjectContext';
 import { ProjectForm } from '../components/project/ProjectForm';
+import { PublishCelebration } from '../components/project/PublishCelebration';
 import type { ProjectInput } from '../types';
 
 export const PublishProjectPage: React.FC = () => {
@@ -60,12 +61,26 @@ export const PublishProjectPage: React.FC = () => {
 /** The publish form. Only rendered for signed-in innovators. */
 const PublishProjectForm: React.FC = () => {
   const { createProject, categories } = useProjects();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [celebrate, setCelebrate] = useState<{ id: string; title: string } | null>(null);
 
   const save = (status: 'published' | 'draft') => async (values: ProjectInput) => {
     const created = await createProject({ ...values, status });
-    navigate(`/project/${created.id}`);
+    // A published innovation gets its celebration first; a draft goes straight to its page
+    if (status === 'published') setCelebrate({ id: created.id, title: created.title });
+    else navigate(`/project/${created.id}`);
   };
+
+  if (celebrate) {
+    return (
+      <PublishCelebration
+        title={celebrate.title}
+        name={user?.name ?? ''}
+        onDone={() => navigate(`/project/${celebrate.id}`, { replace: true })}
+      />
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">

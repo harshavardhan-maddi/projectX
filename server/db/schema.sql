@@ -125,6 +125,18 @@ CREATE TABLE IF NOT EXISTS likes (
   CONSTRAINT fk_likes_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One row per person who opened an innovation: the visitor count, and "someone
+-- visited" is sent only on a person's first visit
+CREATE TABLE IF NOT EXISTS project_visits (
+  project_id  VARCHAR(64) NOT NULL,
+  user_id     VARCHAR(64) NOT NULL,
+  created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (project_id, user_id),
+  KEY idx_project_visits_user (user_id),
+  CONSTRAINT fk_visits_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  CONSTRAINT fk_visits_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS saved_projects (
   id          VARCHAR(64) NOT NULL,
   user_id     VARCHAR(64) NOT NULL,
@@ -157,7 +169,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   user_id     VARCHAR(64)  NOT NULL,
   title       VARCHAR(255) NOT NULL,
   message     TEXT         NOT NULL,
-  type        ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share') NOT NULL DEFAULT 'system',
+  type        ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share', 'visit', 'login') NOT NULL DEFAULT 'system',
   link        VARCHAR(500) NULL,
   is_read     TINYINT(1)   NOT NULL DEFAULT 0,
   created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),

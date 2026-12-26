@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { queryOne, execute, type Row } from '../db.js';
 import { githubProfileUrl, linkedinProfileUrl, webUrl } from '../../src/types/links.js';
 import { toUser } from '../mappers.js';
+import { deviceName, sendSigninAlert } from '../signin-alert.js';
 import { defaultInnovatorAvatar, isInnovatorAvatar } from '../../src/types/avatars.js';
 import {
   newId,
@@ -74,7 +75,9 @@ authRouter.post(
     }
 
     setSessionCookie(res, row.id);
-    await logActivity(row as any, 'Logged in', '', req.ip);
+    await logActivity(row as any, 'Logged in', deviceName(String(req.headers['user-agent'] ?? '')), req.ip);
+    // "Signed in successfully" with the device, time and place (in the background)
+    sendSigninAlert(row as any, req);
     res.json({ user: toUser(row) });
   }),
 );

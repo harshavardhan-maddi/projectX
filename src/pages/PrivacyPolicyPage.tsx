@@ -17,6 +17,14 @@ const COLLECTED: { what: string; why: string }[] = [
   { what: 'Chat messages', why: 'To deliver them to the person you are chatting with. Your college, your department and the ProjectX admin can read chats, for students’ safety.' },
   { what: 'Private recommendations you send', why: 'Shown only to the innovation’s author and the admin, never on public pages.' },
   { what: 'Sign-in cookie, IP address and a log of important actions', why: 'To keep you signed in, protect accounts from misuse and investigate problems.' },
+  {
+    what: 'Each sign-in: device type, time and approximate city (from your IP address)',
+    why: 'Sent only to you as a "Signed in successfully" alert, so you notice a sign-in that wasn’t you.',
+  },
+  {
+    what: 'Which innovations you open',
+    why: 'Each person is counted once as a visitor. The owner is told "someone visited", never who.',
+  },
   { what: 'Notification subscription (only if you turn on device notifications)', why: 'To send notifications to your phone or computer. Turning them off or signing out removes it.' },
 ];
 
@@ -93,6 +101,10 @@ export const PrivacyPolicyPage: React.FC = () => {
             <li>Google Fonts provides the website’s fonts, so your browser connects to Google to load them.</li>
             <li>Your browser’s own push service (from Google, Apple or Mozilla) delivers device notifications, if you turn them on.</li>
             <li>Some advertisement pictures may be loaded from Google Drive.</li>
+            <li>
+              When you sign in, your IP address is sent to an IP location service (ipwho.is, or ipapi.co if that is
+              unavailable) to find the approximate city for your sign-in alert. Nothing else about you is sent.
+            </li>
           </ul>
         </Section>
 

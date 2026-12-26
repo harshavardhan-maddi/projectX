@@ -247,13 +247,30 @@ projectsRouter.get(
   }),
 );
 
+// A visit: each signed-in person counts once per innovation, and the owner hears
+// "someone visited" only on that first visit. The owner and team mates don't count.
 projectsRouter.post(
   '/:id/view',
+  requireAuth,
   ah(async (req, res) => {
-    await execute("UPDATE projects SET views_count = views_count + 1 WHERE id = ? AND status = 'published'", [
+    const row = await queryOne<Row>("SELECT id, title, publisher_id, team_members FROM projects WHERE id = ? AND status = 'published'", [
       req.params.id,
     ]);
-    res.json({ ok: true });
+    if (!row) return res.json({ counted: false });
+    const me = req.user!.id;
+    if (row.publisher_id === me || teamIdsOf(row).includes(me)) return res.json({ counted: false });
+
+    const ins = await execute('INSERT IGNORE INTO project_visits (project_id, user_id) VALUES (?, ?)', [row.id, me]);
+    if (ins.affectedRows === 0) return res.json({ counted: false }); // visited before
+    const count = await queryOne<Row>('SELECT COUNT(*) AS n FROM project_visits WHERE project_id = ?', [row.id]);
+    const visitors = Number(count?.n) || 1;
+    await notify(row.publisher_id, {
+      title: 'Someone visited your innovation',
+      message: `Someone visited "${row.title}". It now has ${visitors} ${visitors === 1 ? 'visitor' : 'visitors'}.`,
+      type: 'visit',
+      link: `/project/${row.id}`,
+    });
+    res.json({ counted: true, visitors });
   }),
 );
 

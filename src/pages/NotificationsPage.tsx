@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, Heart, MessageSquare, AlertCircle, Award, MessageCircle, UserPlus, Share2 } from 'lucide-react';
+import { Bell, CheckCheck, Heart, MessageSquare, AlertCircle, Award, MessageCircle, UserPlus, Share2, Eye, LogIn } from 'lucide-react';
 import { useNotifications } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { LegoEmptyState } from '../components/lego/LegoEmptyState';
@@ -36,6 +36,10 @@ export const NotificationsPage: React.FC = () => {
         return <UserPlus className="w-4 h-4 text-sky-600" />;
       case 'share':
         return <Share2 className="w-4 h-4 text-violet-600" />;
+      case 'visit':
+        return <Eye className="w-4 h-4 text-amber-600" />;
+      case 'login':
+        return <LogIn className="w-4 h-4 text-emerald-600" />;
       case 'moderation':
         return <Award className="w-4 h-4 text-soil-600" />;
       default:

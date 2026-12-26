@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { 
+  Eye,
   Users,
   Crown,
   Heart, 
@@ -52,9 +53,14 @@ export const ProjectDetailPage: React.FC = () => {
     }
   }, [isAuthenticated, id, navigate, setReturnUrl]);
 
-  // Count one view per visit
+  // Count me as a visitor (only my first visit counts)
+  const [visitors, setVisitors] = useState<{ id: string; n: number } | null>(null);
   useEffect(() => {
-    if (isAuthenticated && id) api.projects.view(id).catch(() => undefined);
+    if (!isAuthenticated || !id) return;
+    api.projects
+      .view(id)
+      .then((r) => r.counted && r.visitors && setVisitors({ id, n: r.visitors }))
+      .catch(() => undefined);
   }, [isAuthenticated, id]);
 
   // Signed-out visitors are being sent to sign in (effect above); don't flash the page
@@ -176,9 +182,20 @@ export const ProjectDetailPage: React.FC = () => {
               Featured Innovation
             </span>
           )}
-          <span className="text-xs text-soil-400 ml-auto flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" />
-            {formattedDate}
+          <span className="text-xs text-soil-400 ml-auto flex items-center gap-3">
+            {(() => {
+              const n = visitors?.id === project.id ? Math.max(visitors.n, project.viewsCount ?? 0) : project.viewsCount ?? 0;
+              return (
+                <span className="flex items-center gap-1" title="Each person is counted once">
+                  <Eye className="w-3.5 h-3.5" />
+                  {n} {n === 1 ? 'visitor' : 'visitors'}
+                </span>
+              );
+            })()}
+            <span className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5" />
+              {formattedDate}
+            </span>
           </span>
         </div>
 

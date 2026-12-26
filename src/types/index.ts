@@ -181,7 +181,7 @@ export interface Notification {
   userId: string;
   title: string;
   message: string;
-  type: 'like' | 'recommendation' | 'moderation' | 'announcement' | 'system' | 'comment' | 'connection' | 'share';
+  type: 'like' | 'recommendation' | 'moderation' | 'announcement' | 'system' | 'comment' | 'connection' | 'share' | 'visit' | 'login';
   link?: string;
   read: boolean;
   createdAt: string;

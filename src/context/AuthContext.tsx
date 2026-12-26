@@ -52,12 +52,24 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     refreshUser().finally(() => setLoading(false));
   }, [refreshUser]);
 
+  /** The phone model, where the browser shares it (Chrome on Android), for the sign-in alert */
+  const deviceModel = async (): Promise<string | undefined> => {
+    try {
+      const uad = (navigator as any).userAgentData;
+      if (!uad?.getHighEntropyValues) return undefined;
+      const v = await Promise.race([uad.getHighEntropyValues(['model']), new Promise((r) => setTimeout(() => r({}), 300))]);
+      return ((v as any)?.model || undefined)?.slice(0, 40);
+    } catch {
+      return undefined;
+    }
+  };
+
   const login = async (identifier: string, pass: string): Promise<Result> => {
     if (!identifier.trim() || !pass) {
       return { success: false, error: 'Please enter your email or login ID and your password' };
     }
     try {
-      const res = await api.auth.login(identifier.trim(), pass);
+      const res = await api.auth.login(identifier.trim(), pass, await deviceModel());
       setUser(res.user);
       return { success: true };
     } catch (err) {

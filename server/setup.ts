@@ -71,14 +71,14 @@ function schemaStatements(): string[] {
 
 // ProjectX's own tables, children first (used only for the opt-in reset of an old-version database)
 const PROJECTX_TABLES = [
-  'push_subscriptions', 'app_settings', 'messages', 'comments', 'connections', 'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
+  'project_visits', 'push_subscriptions', 'app_settings', 'messages', 'comments', 'connections', 'advertisements', 'activity_logs', 'reports', 'notifications', 'recommendations', 'saved_projects',
   'likes', 'projects', 'categories', 'users', 'departments', 'colleges',
 ];
 
 const MIGRATIONS = [
-  // Notification types for comments, connection requests and circle shares
+  // Notification types for comments, connection requests, circle shares, visits and sign-ins
   `ALTER TABLE notifications MODIFY type
-     ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share')
+     ENUM('like', 'recommendation', 'moderation', 'announcement', 'system', 'comment', 'connection', 'share', 'visit', 'login')
      NOT NULL DEFAULT 'system'`,
 ];
 

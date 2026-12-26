@@ -17,7 +17,7 @@ const DATA_USES: [string, string][] = [
   ['Mobile number (optional)', 'kept private unless you choose to show it.'],
   ['GitHub and LinkedIn profiles', 'shown on your profile so others can see your work. GitHub is required, LinkedIn is optional.'],
   ['Your innovations, comments and chats', 'to show your work on ProjectX. Your college, department and the admin can read chats, for safety.'],
-  ['Sign-in cookie and IP address', 'to keep you signed in and protect your account.'],
+  ['Sign-in cookie and IP address', 'to keep you signed in, protect your account and alert you with the device, time and city of each sign-in.'],
 ];
 
 export const SignupPage: React.FC = () => {

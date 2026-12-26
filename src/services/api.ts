@@ -108,7 +108,8 @@ export const api = {
   auth: {
     me: () => get<{ user: User | null }>('/auth/me'),
     /** identifier: an innovator's email, or the login ID of an admin / college / department account */
-    login: (identifier: string, password: string) => post<{ user: User }>('/auth/login', { identifier, password }),
+    login: (identifier: string, password: string, deviceModel?: string) =>
+      post<{ user: User }>('/auth/login', { identifier, password, deviceModel }),
     signup: (data: SignupData) => post<{ user: User }>('/auth/signup', data),
     logout: () => post<{ ok: true }>('/auth/logout'),
     deleteAccount: (password: string) => post<{ ok: true }>('/auth/me/delete', { password }),
@@ -125,7 +126,8 @@ export const api = {
     update: (id: string, changes: Partial<ProjectInput> & { status?: 'published' | 'draft' }) =>
       put<Project>(`/projects/${encodeURIComponent(id)}`, changes),
     remove: (id: string) => del<{ ok: true }>(`/projects/${encodeURIComponent(id)}`),
-    view: (id: string) => post<{ ok: true }>(`/projects/${encodeURIComponent(id)}/view`),
+    /** Records my visit; counted only the first time (and never for the owner or team) */
+    view: (id: string) => post<{ counted: boolean; visitors?: number }>(`/projects/${encodeURIComponent(id)}/view`),
     like: (id: string) => post<{ liked: boolean; totalLikes: number }>(`/projects/${encodeURIComponent(id)}/like`),
     save: (id: string) => post<{ saved: boolean }>(`/projects/${encodeURIComponent(id)}/save`),
     recommend: (id: string, rec: { subject: string; content: string; category: Recommendation['category'] }) =>

@@ -21,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useProjects } from '../../context/ProjectContext';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ThemeToggle } from '../common/ThemeToggle';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, isAdmin, isStudent, isInstitution, logout } = useAuth();
@@ -159,6 +160,9 @@ export const Navbar: React.FC = () => {
                 )}
               </Link>
             )}
+
+            {/* Light / dark mode */}
+            <ThemeToggle />
 
             {/* Notifications Bell (if authenticated) */}
             {isAuthenticated && (

@@ -21,7 +21,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children, hideFooter = fal
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#171717]">
+    <div className="min-h-screen flex flex-col bg-cream-100 text-[#171717]">
       <Navbar />
       <main className="flex-1 pb-16 md:pb-0">
         {children}

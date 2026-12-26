@@ -4,36 +4,39 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  // Dark mode: the "dark" class on <html> (see the theme toggle). The soil and sky
+  // colours are CSS variables (src/index.css), so they switch with it.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Neutrals — soft black to white. Text, borders, surfaces, primary buttons.
+        // Neutrals — soft black to white (reversed in dark mode). Text, borders, surfaces, primary buttons.
         soil: {
-          50: '#FAFAFA',
-          100: '#F4F4F4',
-          200: '#E5E5E5',
-          300: '#D4D4D4',
-          400: '#A3A3A3',
-          500: '#737373',
-          600: '#525252',
-          700: '#262626',
-          800: '#1C1C1C',
-          900: '#171717',
-          950: '#0F0F0F',
+          50: 'rgb(var(--soil-50) / <alpha-value>)',
+          100: 'rgb(var(--soil-100) / <alpha-value>)',
+          200: 'rgb(var(--soil-200) / <alpha-value>)',
+          300: 'rgb(var(--soil-300) / <alpha-value>)',
+          400: 'rgb(var(--soil-400) / <alpha-value>)',
+          500: 'rgb(var(--soil-500) / <alpha-value>)',
+          600: 'rgb(var(--soil-600) / <alpha-value>)',
+          700: 'rgb(var(--soil-700) / <alpha-value>)',
+          800: 'rgb(var(--soil-800) / <alpha-value>)',
+          900: 'rgb(var(--soil-900) / <alpha-value>)',
+          950: 'rgb(var(--soil-950) / <alpha-value>)',
         },
         // Accent — soft red. Buttons, links, focus, highlights.
         sky: {
-          50: '#FDF4F4',
-          100: '#FBE7E7',
-          200: '#F6CFCF',
-          300: '#EEAAAA',
-          400: '#E27A7A',
-          500: '#D65F5F',
-          600: '#C94A4A',
-          700: '#A93D3D',
-          800: '#8A3434',
-          900: '#702E2E',
-          950: '#3D1414',
+          50: 'rgb(var(--sky-50) / <alpha-value>)',
+          100: 'rgb(var(--sky-100) / <alpha-value>)',
+          200: 'rgb(var(--sky-200) / <alpha-value>)',
+          300: 'rgb(var(--sky-300) / <alpha-value>)',
+          400: 'rgb(var(--sky-400) / <alpha-value>)',
+          500: 'rgb(var(--sky-500) / <alpha-value>)',
+          600: 'rgb(var(--sky-600) / <alpha-value>)',
+          700: 'rgb(var(--sky-700) / <alpha-value>)',
+          800: 'rgb(var(--sky-800) / <alpha-value>)',
+          900: 'rgb(var(--sky-900) / <alpha-value>)',
+          950: 'rgb(var(--sky-950) / <alpha-value>)',
         },
         // Canvas
         cream: {

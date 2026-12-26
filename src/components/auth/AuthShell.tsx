@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ThemeToggle } from '../common/ThemeToggle';
 
 type AuthMode = 'login' | 'signup';
 
@@ -112,6 +113,11 @@ export const AuthShell: React.FC<AuthShellProps> = ({ mode, redirectUrl, hideBra
         <img src="/logo.svg" alt="" className="w-10 h-10 sm:w-12 sm:h-12" />
         <Wordmark className="text-2xl sm:text-3xl" />
       </Link>
+
+      {/* Light / dark mode */}
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-8 z-20 rounded-2xl bg-white/75 backdrop-blur-md shadow-subtle">
+        <ThemeToggle className="p-2.5" />
+      </div>
 
       {/* Card */}
       <div
